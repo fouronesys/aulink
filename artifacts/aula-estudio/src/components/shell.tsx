@@ -7,12 +7,12 @@ import {
   Terminal,
   FileCode2,
   Inbox,
-  LogIn,
   LogOut,
   Menu,
+  Users,
   X,
 } from "lucide-react";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/lib/auth";
 import { useRole } from "@/lib/app";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ const NAV = [
   { href: "/temas", label: "Temario", code: "03", icon: Terminal },
   { href: "/evaluaciones", label: "Evaluaciones", code: "04", icon: FileCode2 },
   { href: "/revision", label: "Evaluar entregas", code: "05", icon: Inbox, teacher: true },
+  { href: "/cuentas", label: "Cuentas", code: "06", icon: Users, teacher: true },
 ];
 
 function AulinkMark({ className }: { className?: string }) {
@@ -81,34 +82,30 @@ function RoleSwitch() {
 }
 
 function AuthBlock() {
-  const { user, isAuthenticated, isLoading, login, logout } = useAuth();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
   if (isLoading) return <div className="h-10 animate-pulse rounded-md bg-sidebar-accent" />;
-  if (!isAuthenticated)
-    return (
-      <button
-        data-testid="button-login"
-        onClick={login}
-        className="flex w-full items-center justify-center gap-2 rounded-md border border-sidebar-border bg-sidebar-accent/40 py-2 text-xs font-medium tracking-wide text-sidebar-foreground transition hover:border-sidebar-foreground/30 hover:bg-sidebar-accent"
-      >
-        <LogIn className="h-3.5 w-3.5 text-sidebar-primary" /> Iniciar sesión
-      </button>
-    );
-  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.email || "Cuenta";
+  if (!isAuthenticated || !user) return null;
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "Cuenta";
   return (
     <div className="flex items-center gap-2.5 rounded-md border border-sidebar-border bg-sidebar-accent/60 p-2">
-      {user?.profileImageUrl ? (
+      {user.profileImageUrl ? (
         <img src={user.profileImageUrl} alt="" className="h-7 w-7 rounded-sm object-cover" />
       ) : (
         <span className="grid h-7 w-7 place-items-center rounded-sm bg-sidebar-primary font-mono text-[11px] font-semibold text-sidebar-primary-foreground">
           {name.slice(0, 2).toUpperCase()}
         </span>
       )}
-      <span className="min-w-0 flex-1 truncate text-xs font-medium" data-testid="text-username">
-        {name}
-      </span>
+      <div className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-medium" data-testid="text-username">
+          {name}
+        </span>
+        <span className="block truncate font-mono text-[10px] text-sidebar-foreground/50">
+          {user.email}
+        </span>
+      </div>
       <button
         data-testid="button-logout"
-        onClick={logout}
+        onClick={() => void logout()}
         title="Cerrar sesión"
         className="rounded-sm p-1.5 text-sidebar-foreground/60 transition hover:bg-sidebar hover:text-sidebar-foreground"
       >
@@ -122,6 +119,7 @@ function AuthBlock() {
 function SidebarBody({ onNav }: { onNav?: () => void }) {
   const [loc] = useLocation();
   const { isTeacher } = useRole();
+  const { isTeacherAccount } = useAuth();
   return (
     <div className="flex h-full flex-col border-r border-sidebar-border">
       <div className="border-b border-sidebar-border px-5 py-5">
@@ -143,9 +141,11 @@ function SidebarBody({ onNav }: { onNav?: () => void }) {
         </Link>
       </div>
 
-      <div className="border-b border-sidebar-border px-5 py-4">
-        <RoleSwitch />
-      </div>
+      {isTeacherAccount && (
+        <div className="border-b border-sidebar-border px-5 py-4">
+          <RoleSwitch />
+        </div>
+      )}
 
       <nav className="flex flex-col gap-0.5 px-3 py-4">
         <p className="mb-2 px-2 font-mono text-[10px] uppercase tracking-[0.18em] text-sidebar-foreground/40">

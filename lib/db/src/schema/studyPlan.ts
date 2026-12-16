@@ -1,31 +1,23 @@
-import {
-  pgTable,
-  serial,
-  text,
-  integer,
-  boolean,
-  date,
-  timestamp,
-} from "drizzle-orm/pg-core";
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { topicsTable } from "./topics";
 
-export const studyPlanModulesTable = pgTable("study_plan_modules", {
-  id: serial("id").primaryKey(),
+export const studyPlanModulesTable = sqliteTable("study_plan_modules", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),
   description: text("description").notNull().default(""),
-  startDate: date("start_date", { mode: "string" }),
-  endDate: date("end_date", { mode: "string" }),
-  isEnabled: boolean("is_enabled").notNull().default(false),
+  startDate: text("start_date"),
+  endDate: text("end_date"),
+  isEnabled: integer("is_enabled", { mode: "boolean" }).notNull().default(false),
   orderIndex: integer("order_index").notNull().default(0),
-  createdAt: timestamp("created_at", { withTimezone: true })
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
-    .defaultNow(),
+    .$defaultFn(() => new Date()),
 });
 
-export const studyPlanItemsTable = pgTable("study_plan_items", {
-  id: serial("id").primaryKey(),
+export const studyPlanItemsTable = sqliteTable("study_plan_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   moduleId: integer("module_id")
     .notNull()
     .references(() => studyPlanModulesTable.id, { onDelete: "cascade" }),
@@ -36,9 +28,11 @@ export const studyPlanItemsTable = pgTable("study_plan_items", {
   }),
   assignmentId: integer("assignment_id"),
   notes: text("notes"),
-  targetDate: date("target_date", { mode: "string" }),
-  isEnabled: boolean("is_enabled").notNull().default(false),
-  isCompleted: boolean("is_completed").notNull().default(false),
+  targetDate: text("target_date"),
+  isEnabled: integer("is_enabled", { mode: "boolean" }).notNull().default(false),
+  isCompleted: integer("is_completed", { mode: "boolean" })
+    .notNull()
+    .default(false),
   orderIndex: integer("order_index").notNull().default(0),
 });
 

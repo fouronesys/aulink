@@ -9,24 +9,41 @@ import {
   getListAssignmentsQueryKey,
   getListSubmissionsQueryKey,
 } from "@workspace/api-client-react";
+import { useAuth } from "@/lib/auth";
 
 export type Role = "profesor" | "estudiante";
 
 const RoleCtx = createContext<{ role: Role; setRole: (r: Role) => void; isTeacher: boolean }>({
-  role: "profesor",
+  role: "estudiante",
   setRole: () => {},
-  isTeacher: true,
+  isTeacher: false,
 });
 
 export function RoleProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Role>(() => {
+  const { isTeacherAccount } = useAuth();
+  const [previewRole, setPreviewRole] = useState<Role>(() => {
     const v = typeof window !== "undefined" ? localStorage.getItem("aula-role") : null;
     return v === "estudiante" ? "estudiante" : "profesor";
   });
+
   useEffect(() => {
-    localStorage.setItem("aula-role", role);
-  }, [role]);
-  return <RoleCtx.Provider value={{ role, setRole, isTeacher: role === "profesor" }}>{children}</RoleCtx.Provider>;
+    if (isTeacherAccount) {
+      localStorage.setItem("aula-role", previewRole);
+    }
+  }, [previewRole, isTeacherAccount]);
+
+  const role: Role = isTeacherAccount ? previewRole : "estudiante";
+  const setRole = (next: Role) => {
+    if (isTeacherAccount) {
+      setPreviewRole(next);
+    }
+  };
+
+  return (
+    <RoleCtx.Provider value={{ role, setRole, isTeacher: role === "profesor" }}>
+      {children}
+    </RoleCtx.Provider>
+  );
 }
 
 export const useRole = () => useContext(RoleCtx);

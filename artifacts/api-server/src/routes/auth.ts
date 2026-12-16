@@ -1,128 +1,49 @@
-import {
-  ExchangeMobileAuthorizationCodeBody,
-  ExchangeMobileAuthorizationCodeResponse,
-  GetCurrentAuthUserResponse,
-  LogoutMobileSessionResponse,
-} from '@workspace/api-zod';
-import { db, usersTable } from '@workspace/db';
-import { Router, type IRouter, type Request, type Response } from 'express';
-import * as oidc from 'openid-client';
+import crypto from "node:crypto";
+import { GetCurrentAuthUserResponse } from "@workspace/api-zod";
+import { db, usersTable } from "@workspace/db";
+import { asc, eq } from "drizzle-orm";
+import { Router, type IRouter, type Request, type Response } from "express";
+import { z } from "zod/v4";
 
 import {
   clearSession,
   createSession,
-  deleteSession,
-  getOidcConfig,
   getSessionId,
-  ISSUER_URL,
-  SESSION_COOKIE,
-  SESSION_TTL,
-  type SessionData,
-} from '../lib/auth';
-
-const OIDC_COOKIE_TTL = 10 * 60 * 1000;
+  hashPassword,
+  setSessionCookie,
+  toAuthUser,
+  verifyPassword,
+} from "../lib/auth";
+import { requireAuth, requireTeacher } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
 
-function getOrigin(req: Request): string {
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  const host =
-    req.headers['x-forwarded-host'] || req.headers['host'] || 'localhost';
-  return `${proto}://${host}`;
-}
+const LoginSchema = z.object({
+  email: z.string().trim().min(1),
+  password: z.string().min(1),
+});
 
-function setSessionCookie(res: Response, sid: string) {
-  res.cookie(SESSION_COOKIE, sid, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: SESSION_TTL,
-  });
-}
+const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(6, "La nueva contraseña debe tener al menos 6 caracteres."),
+});
 
-function setOidcCookie(res: Response, name: string, value: string) {
-  res.cookie(name, value, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: OIDC_COOKIE_TTL,
-  });
-}
+const CreateUserSchema = z.object({
+  email: z.string().trim().email("Correo inválido."),
+  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres."),
+  role: z.enum(["profesor", "estudiante"]).default("estudiante"),
+  firstName: z.string().trim().min(1, "El nombre es obligatorio."),
+  lastName: z.string().trim().optional().default(""),
+});
 
-function getSafeReturnTo(value: unknown): string {
-  if (
-    typeof value !== 'string' ||
-    !value.startsWith('/') ||
-    value.startsWith('//')
-  ) {
-    return '/';
-  }
-  return value;
-}
+const UpdateUserSchema = z.object({
+  firstName: z.string().trim().min(1).optional(),
+  lastName: z.string().trim().optional(),
+  role: z.enum(["profesor", "estudiante"]).optional(),
+  password: z.string().min(6).optional(),
+});
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function getErrorStatus(
-  value: Record<string, unknown>,
-): number | string | undefined {
-  if (typeof value.status === 'number' || typeof value.status === 'string') {
-    return value.status;
-  }
-  if (
-    typeof value.statusCode === 'number' ||
-    typeof value.statusCode === 'string'
-  ) {
-    return value.statusCode;
-  }
-  return undefined;
-}
-
-function getSafeErrorMetadata(error: unknown) {
-  if (!isRecord(error)) {
-    return { errorName: typeof error };
-  }
-
-  const errorStatus = getErrorStatus(error);
-  const causeStatus = isRecord(error.cause)
-    ? getErrorStatus(error.cause)
-    : undefined;
-
-  return {
-    errorName: error instanceof Error ? error.name : 'Error',
-    errorStatus: errorStatus ?? causeStatus,
-  };
-}
-
-async function upsertUser(claims: Record<string, unknown>) {
-  const userData = {
-    id: claims.sub as string,
-    email: (claims.email as string) || null,
-    firstName: (claims.first_name as string) || null,
-    lastName: (claims.last_name as string) || null,
-    profileImageUrl: (claims.profile_image_url || claims.picture) as
-      | string
-      | null,
-  };
-
-  const [user] = await db
-    .insert(usersTable)
-    .values(userData)
-    .onConflictDoUpdate({
-      target: usersTable.id,
-      set: {
-        ...userData,
-        updatedAt: new Date(),
-      },
-    })
-    .returning();
-  return user;
-}
-
-router.get('/auth/user', (req: Request, res: Response) => {
+router.get("/auth/user", (req: Request, res: Response) => {
   res.json(
     GetCurrentAuthUserResponse.parse({
       user: req.isAuthenticated() ? req.user : null,
@@ -130,183 +51,149 @@ router.get('/auth/user', (req: Request, res: Response) => {
   );
 });
 
-router.get('/login', async (req: Request, res: Response) => {
-  const config = await getOidcConfig();
-  const callbackUrl = `${getOrigin(req)}/api/callback`;
+router.post("/auth/login", async (req: Request, res: Response) => {
+  const parsed = LoginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Ingresa tu correo y contraseña." });
+    return;
+  }
 
-  const returnTo = getSafeReturnTo(req.query.returnTo);
+  const email = parsed.data.email.toLowerCase();
+  const [user] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.email, email));
 
-  const state = oidc.randomState();
-  const nonce = oidc.randomNonce();
-  const codeVerifier = oidc.randomPKCECodeVerifier();
-  const codeChallenge = await oidc.calculatePKCECodeChallenge(codeVerifier);
+  if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
+    res.status(401).json({ error: "Correo o contraseña incorrectos." });
+    return;
+  }
 
-  const redirectTo = oidc.buildAuthorizationUrl(config, {
-    redirect_uri: callbackUrl,
-    scope: 'openid email profile offline_access',
-    code_challenge: codeChallenge,
-    code_challenge_method: 'S256',
-    prompt: 'login consent',
-    state,
-    nonce,
-  });
-
-  setOidcCookie(res, 'code_verifier', codeVerifier);
-  setOidcCookie(res, 'nonce', nonce);
-  setOidcCookie(res, 'state', state);
-  setOidcCookie(res, 'return_to', returnTo);
-
-  res.redirect(redirectTo.href);
+  const authUser = toAuthUser(user);
+  const sid = await createSession({ user: authUser });
+  setSessionCookie(req, res, sid);
+  res.json({ user: authUser });
 });
 
-// Query params are not validated because the OIDC provider may include
-// parameters not expressed in the schema.
-router.get('/callback', async (req: Request, res: Response) => {
-  const config = await getOidcConfig();
-  const callbackUrl = `${getOrigin(req)}/api/callback`;
-
-  const codeVerifier = req.cookies?.code_verifier;
-  const nonce = req.cookies?.nonce;
-  const expectedState = req.cookies?.state;
-
-  if (!codeVerifier || !expectedState) {
-    res.redirect('/api/login');
-    return;
-  }
-
-  const currentUrl = new URL(
-    `${callbackUrl}?${new URL(req.url, `http://${req.headers.host}`).searchParams}`,
-  );
-
-  let tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers;
-  try {
-    tokens = await oidc.authorizationCodeGrant(config, currentUrl, {
-      pkceCodeVerifier: codeVerifier,
-      expectedNonce: nonce,
-      expectedState,
-      idTokenExpected: true,
-    });
-  } catch {
-    res.redirect('/api/login');
-    return;
-  }
-
-  const returnTo = getSafeReturnTo(req.cookies?.return_to);
-
-  res.clearCookie('code_verifier', { path: '/' });
-  res.clearCookie('nonce', { path: '/' });
-  res.clearCookie('state', { path: '/' });
-  res.clearCookie('return_to', { path: '/' });
-
-  const claims = tokens.claims();
-  if (!claims) {
-    res.redirect('/api/login');
-    return;
-  }
-
-  const dbUser = await upsertUser(claims as unknown as Record<string, unknown>);
-
-  const now = Math.floor(Date.now() / 1000);
-  const sessionData: SessionData = {
-    user: {
-      id: dbUser.id,
-      email: dbUser.email,
-      firstName: dbUser.firstName,
-      lastName: dbUser.lastName,
-      profileImageUrl: dbUser.profileImageUrl,
-    },
-    access_token: tokens.access_token,
-    refresh_token: tokens.refresh_token,
-    expires_at: tokens.expiresIn() ? now + tokens.expiresIn()! : claims.exp,
-  };
-
-  const sid = await createSession(sessionData);
-  setSessionCookie(res, sid);
-  res.redirect(returnTo);
-});
-
-router.get('/logout', async (req: Request, res: Response) => {
-  const config = await getOidcConfig();
-  const origin = getOrigin(req);
-  const returnTo = getSafeReturnTo(req.query.returnTo);
-  const postLogoutRedirectUrl = new URL(returnTo, `${origin}/`).href;
-
+router.post("/auth/logout", async (req: Request, res: Response) => {
   const sid = getSessionId(req);
   await clearSession(res, sid);
-
-  const endSessionUrl = oidc.buildEndSessionUrl(config, {
-    client_id: process.env.REPL_ID!,
-    post_logout_redirect_uri: postLogoutRedirectUrl,
-  });
-
-  res.redirect(endSessionUrl.href);
+  res.json({ success: true });
 });
 
-router.post(
-  '/mobile-auth/token-exchange',
-  async (req: Request, res: Response) => {
-    const parsed = ExchangeMobileAuthorizationCodeBody.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: 'Missing or invalid required parameters' });
-      return;
-    }
-
-    const { code, code_verifier, redirect_uri, state, nonce } = parsed.data;
-
-    try {
-      const config = await getOidcConfig();
-
-      const callbackUrl = new URL(redirect_uri);
-      callbackUrl.searchParams.set('code', code);
-      callbackUrl.searchParams.set('state', state);
-      callbackUrl.searchParams.set('iss', ISSUER_URL);
-
-      const tokens = await oidc.authorizationCodeGrant(config, callbackUrl, {
-        pkceCodeVerifier: code_verifier,
-        expectedNonce: nonce ?? undefined,
-        expectedState: state,
-        idTokenExpected: true,
-      });
-
-      const claims = tokens.claims();
-      if (!claims) {
-        res.status(401).json({ error: 'No claims in ID token' });
-        return;
-      }
-
-      const dbUser = await upsertUser(
-        claims as unknown as Record<string, unknown>,
-      );
-
-      const now = Math.floor(Date.now() / 1000);
-      const sessionData: SessionData = {
-        user: {
-          id: dbUser.id,
-          email: dbUser.email,
-          firstName: dbUser.firstName,
-          lastName: dbUser.lastName,
-          profileImageUrl: dbUser.profileImageUrl,
-        },
-        access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token,
-        expires_at: tokens.expiresIn() ? now + tokens.expiresIn()! : claims.exp,
-      };
-
-      const sid = await createSession(sessionData);
-      res.json(ExchangeMobileAuthorizationCodeResponse.parse({ token: sid }));
-    } catch (err) {
-      req.log.error(getSafeErrorMetadata(err), 'Mobile token exchange error');
-      res.status(500).json({ error: 'Token exchange failed' });
-    }
-  },
-);
-
-router.post('/mobile-auth/logout', async (req: Request, res: Response) => {
-  const sid = getSessionId(req);
-  if (sid) {
-    await deleteSession(sid);
+router.post("/auth/change-password", requireAuth, async (req: Request, res: Response) => {
+  const parsed = ChangePasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || "Datos inválidos." });
+    return;
   }
-  res.json(LogoutMobileSessionResponse.parse({ success: true }));
+
+  const [dbUser] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.id, req.user!.id));
+
+  if (!dbUser || !verifyPassword(parsed.data.currentPassword, dbUser.passwordHash)) {
+    res.status(400).json({ error: "La contraseña actual no coincide." });
+    return;
+  }
+
+  await db
+    .update(usersTable)
+    .set({
+      passwordHash: hashPassword(parsed.data.newPassword),
+      updatedAt: new Date(),
+    })
+    .where(eq(usersTable.id, dbUser.id));
+
+  res.json({ success: true });
+});
+
+router.get("/auth/users", requireTeacher, async (_req: Request, res: Response) => {
+  const rows = await db
+    .select()
+    .from(usersTable)
+    .orderBy(asc(usersTable.createdAt));
+  res.json(rows.map(toAuthUser));
+});
+
+router.post("/auth/users", requireTeacher, async (req: Request, res: Response) => {
+  const parsed = CreateUserSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || "Datos inválidos." });
+    return;
+  }
+
+  const email = parsed.data.email.toLowerCase();
+  const [existing] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.email, email));
+  if (existing) {
+    res.status(409).json({ error: "Ya existe una cuenta con ese correo." });
+    return;
+  }
+
+  const [created] = await db
+    .insert(usersTable)
+    .values({
+      id: crypto.randomUUID(),
+      email,
+      passwordHash: hashPassword(parsed.data.password),
+      role: parsed.data.role,
+      firstName: parsed.data.firstName,
+      lastName: parsed.data.lastName || null,
+      profileImageUrl: null,
+    })
+    .returning();
+
+  res.status(201).json(toAuthUser(created));
+});
+
+router.patch("/auth/users/:id", requireTeacher, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  const parsed = UpdateUserSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || "Datos inválidos." });
+    return;
+  }
+
+  const updates: Record<string, unknown> = { updatedAt: new Date() };
+  if (parsed.data.firstName !== undefined) updates.firstName = parsed.data.firstName;
+  if (parsed.data.lastName !== undefined) updates.lastName = parsed.data.lastName || null;
+  if (parsed.data.role !== undefined) updates.role = parsed.data.role;
+  if (parsed.data.password) updates.passwordHash = hashPassword(parsed.data.password);
+
+  const [updated] = await db
+    .update(usersTable)
+    .set(updates)
+    .where(eq(usersTable.id, id))
+    .returning();
+
+  if (!updated) {
+    res.status(404).json({ error: "Usuario no encontrado." });
+    return;
+  }
+  res.json(toAuthUser(updated));
+});
+
+router.delete("/auth/users/:id", requireTeacher, async (req: Request, res: Response) => {
+  const id = String(req.params.id);
+  if (req.user?.id === id) {
+    res.status(400).json({ error: "No puedes eliminar tu propia cuenta activa." });
+    return;
+  }
+
+  const deleted = await db
+    .delete(usersTable)
+    .where(eq(usersTable.id, id))
+    .returning();
+
+  if (deleted.length === 0) {
+    res.status(404).json({ error: "Usuario no encontrado." });
+    return;
+  }
+  res.status(204).end();
 });
 
 export default router;

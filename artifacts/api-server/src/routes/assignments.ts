@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { desc, eq } from "drizzle-orm";
+import { requireTeacher } from "../middlewares/authMiddleware";
 import {
   db,
   assignmentsTable,
@@ -105,7 +106,7 @@ router.get("/assignments", async (req, res): Promise<void> => {
   res.json(ListAssignmentsResponse.parse(hydrated));
 });
 
-router.post("/assignments", async (req, res): Promise<void> => {
+router.post("/assignments", requireTeacher, async (req, res): Promise<void> => {
   const parsed = CreateAssignmentBody.safeParse(req.body);
   if (!parsed.success) {
     req.log.warn({ errors: parsed.error.message }, "Invalid assignment body");
@@ -186,7 +187,7 @@ router.get("/assignments/:id", async (req, res): Promise<void> => {
   );
 });
 
-router.patch("/assignments/:id", async (req, res): Promise<void> => {
+router.patch("/assignments/:id", requireTeacher, async (req, res): Promise<void> => {
   const params = UpdateAssignmentParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -221,7 +222,7 @@ router.patch("/assignments/:id", async (req, res): Promise<void> => {
   );
 });
 
-router.delete("/assignments/:id", async (req, res): Promise<void> => {
+router.delete("/assignments/:id", requireTeacher, async (req, res): Promise<void> => {
   const params = DeleteAssignmentParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -382,7 +383,7 @@ router.get("/submissions", async (req, res): Promise<void> => {
   );
 });
 
-router.patch("/submissions/:id/grade", async (req, res): Promise<void> => {
+router.patch("/submissions/:id/grade", requireTeacher, async (req, res): Promise<void> => {
   const params = GradeSubmissionParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

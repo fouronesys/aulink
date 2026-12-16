@@ -1,13 +1,4 @@
-import {
-  pgTable,
-  serial,
-  text,
-  integer,
-  boolean,
-  date,
-  timestamp,
-  jsonb,
-} from "drizzle-orm/pg-core";
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { topicsTable } from "./topics";
@@ -38,8 +29,8 @@ export interface SecurityEvent {
   detail?: string;
 }
 
-export const assignmentsTable = pgTable("assignments", {
-  id: serial("id").primaryKey(),
+export const assignmentsTable = sqliteTable("assignments", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),
   subject: text("subject").notNull(),
   description: text("description").notNull().default(""),
@@ -47,53 +38,70 @@ export const assignmentsTable = pgTable("assignments", {
   topicId: integer("topic_id").references(() => topicsTable.id, {
     onDelete: "set null",
   }),
-  dueDate: date("due_date", { mode: "string" }),
+  dueDate: text("due_date"),
   maxScore: integer("max_score").notNull().default(100),
   attachmentUrl: text("attachment_url"),
   attachmentName: text("attachment_name"),
-  questions: jsonb("questions").$type<AssignmentQuestion[]>().notNull().default([]),
+  questions: text("questions", { mode: "json" })
+    .$type<AssignmentQuestion[]>()
+    .notNull()
+    .default([]),
   timeLimitMinutes: integer("time_limit_minutes"),
-  isSecureExam: boolean("is_secure_exam").notNull().default(false),
-  blockCopyPaste: boolean("block_copy_paste").notNull().default(false),
-  requireFullscreen: boolean("require_fullscreen").notNull().default(false),
+  isSecureExam: integer("is_secure_exam", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  blockCopyPaste: integer("block_copy_paste", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  requireFullscreen: integer("require_fullscreen", { mode: "boolean" })
+    .notNull()
+    .default(false),
   maxAttempts: integer("max_attempts"),
   teacherNotes: text("teacher_notes"),
-  isEnabled: boolean("is_enabled").notNull().default(false),
-  availableFrom: date("available_from", { mode: "string" }),
-  createdAt: timestamp("created_at", { withTimezone: true })
+  isEnabled: integer("is_enabled", { mode: "boolean" }).notNull().default(false),
+  availableFrom: text("available_from"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .notNull()
-    .defaultNow()
+    .$defaultFn(() => new Date())
     .$onUpdate(() => new Date()),
 });
 
-export const submissionsTable = pgTable("submissions", {
-  id: serial("id").primaryKey(),
+export const submissionsTable = sqliteTable("submissions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   assignmentId: integer("assignment_id")
     .notNull()
     .references(() => assignmentsTable.id, { onDelete: "cascade" }),
   studentName: text("student_name").notNull(),
   answerText: text("answer_text").notNull().default(""),
-  answers: jsonb("answers").$type<SubmissionAnswer[]>().notNull().default([]),
+  answers: text("answers", { mode: "json" })
+    .$type<SubmissionAnswer[]>()
+    .notNull()
+    .default([]),
   fileUrl: text("file_url"),
   fileName: text("file_name"),
   fileContentType: text("file_content_type"),
-  startedAt: timestamp("started_at", { withTimezone: true }),
+  startedAt: integer("started_at", { mode: "timestamp_ms" }),
   durationSeconds: integer("duration_seconds"),
-  autoSubmitted: boolean("auto_submitted").notNull().default(false),
+  autoSubmitted: integer("auto_submitted", { mode: "boolean" })
+    .notNull()
+    .default(false),
   tabSwitchCount: integer("tab_switch_count").notNull().default(0),
   fullscreenExitCount: integer("fullscreen_exit_count").notNull().default(0),
   copyAttemptCount: integer("copy_attempt_count").notNull().default(0),
-  securityLog: jsonb("security_log").$type<SecurityEvent[]>().notNull().default([]),
+  securityLog: text("security_log", { mode: "json" })
+    .$type<SecurityEvent[]>()
+    .notNull()
+    .default([]),
   score: integer("score"),
   feedback: text("feedback"),
   status: text("status").notNull().default("entregada"),
-  submittedAt: timestamp("submitted_at", { withTimezone: true })
+  submittedAt: integer("submitted_at", { mode: "timestamp_ms" })
     .notNull()
-    .defaultNow(),
-  gradedAt: timestamp("graded_at", { withTimezone: true }),
+    .$defaultFn(() => new Date()),
+  gradedAt: integer("graded_at", { mode: "timestamp_ms" }),
 });
 
 export const insertAssignmentSchema = createInsertSchema(assignmentsTable).omit(

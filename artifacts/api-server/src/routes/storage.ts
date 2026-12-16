@@ -1,167 +1,132 @@
-import { Readable } from 'stream';
-import {
-  RequestUploadUrlBody,
-  RequestUploadUrlResponse,
-} from '@workspace/api-zod';
-import { Router, type IRouter, type Request, type Response } from 'express';
-
-import { ObjectPermission } from '../lib/objectAcl';
-import {
-  ObjectNotFoundError,
-  ObjectStorageService,
-} from '../lib/objectStorage';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import path from "node:path";
+import { RequestUploadUrlBody } from "@workspace/api-zod";
+import { DATA_DIR } from "@workspace/db";
+import express, { Router, type IRouter, type Request, type Response } from "express";
+import { requireAuth } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
-const objectStorageService = new ObjectStorageService();
+const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-function hasAuthenticatedSession(
-  req: Request,
-): req is Request & { isAuthenticated: () => boolean } {
-  if (
-    !('isAuthenticated' in req) ||
-    typeof req.isAuthenticated !== 'function'
-  ) {
-    return false;
-  }
-
-  return req.isAuthenticated();
+function safeFileId(raw: string): string | null {
+  const cleaned = raw.replace(/^uploads\//, "");
+  if (!/^[a-zA-Z0-9_-]+$/.test(cleaned)) return null;
+  return cleaned;
 }
 
 /**
  * POST /storage/uploads/request-url
- *
- * Request a presigned URL for file upload.
- * The client sends JSON metadata (name, size, contentType) — NOT the file.
- * Then uploads the file directly to the returned presigned URL.
- * Requires auth middleware so public callers cannot mint write-capable URLs.
+ * Issues a local upload endpoint URL so useUpload works identically without cloud storage.
  */
 router.post(
-  '/storage/uploads/request-url',
+  "/storage/uploads/request-url",
+  requireAuth,
   async (req: Request, res: Response) => {
-    if (!hasAuthenticatedSession(req)) {
-      res.status(401).json({ error: 'Unauthorized' });
-
-      return;
-    }
-
     const parsed = RequestUploadUrlBody.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Missing or invalid required fields' });
+      res.status(400).json({ error: "Faltan metadatos del archivo." });
       return;
     }
 
     try {
       const { name, size, contentType } = parsed.data;
-
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-      const objectPath =
-        objectStorageService.normalizeObjectEntityPath(uploadURL);
-
-      res.json(
-        RequestUploadUrlResponse.parse({
-          uploadURL,
-          objectPath,
-          metadata: { name, size, contentType },
-        }),
+      const id = crypto.randomUUID();
+      await fsp.mkdir(UPLOADS_DIR, { recursive: true });
+      await fsp.writeFile(
+        path.join(UPLOADS_DIR, `${id}.meta.json`),
+        JSON.stringify({ name, size, contentType }),
+        "utf-8",
       );
+
+      res.json({
+        uploadURL: `/api/storage/uploads/${id}`,
+        objectPath: `/objects/uploads/${id}`,
+        metadata: { name, size, contentType },
+      });
     } catch (error) {
-      req.log.error({ err: error }, 'Error generating upload URL');
-      res.status(500).json({ error: 'Failed to generate upload URL' });
+      req.log.error({ err: error }, "Error preparando subida local");
+      res.status(500).json({ error: "No se pudo preparar la subida del archivo." });
     }
   },
 );
 
 /**
- * GET /storage/public-objects/*
- *
- * Serve public assets from PUBLIC_OBJECT_SEARCH_PATHS.
- * These are unconditionally public — no authentication or ACL checks.
- * IMPORTANT: Always provide this endpoint when object storage is set up.
+ * PUT /storage/uploads/:id
+ * Receives the raw file bytes and stores them in DATA_DIR/uploads/:id.
  */
-router.get(
-  '/storage/public-objects/*filePath',
+router.put(
+  "/storage/uploads/:id",
+  requireAuth,
+  express.raw({ type: "*/*", limit: "50mb" }),
   async (req: Request, res: Response) => {
-    try {
-      const raw = req.params.filePath;
-      const filePath = Array.isArray(raw) ? raw.join('/') : raw;
-      const file = await objectStorageService.searchPublicObject(filePath);
-      if (!file) {
-        res.status(404).json({ error: 'File not found' });
-        return;
-      }
-
-      const response = await objectStorageService.downloadObject(file);
-
-      res.status(response.status);
-      response.headers.forEach((value, key) => res.setHeader(key, value));
-
-      if (response.body) {
-        const nodeStream = Readable.fromWeb(
-          response.body as ReadableStream<Uint8Array>,
-        );
-        nodeStream.pipe(res);
-      } else {
-        res.end();
-      }
-    } catch (error) {
-      req.log.error({ err: error }, 'Error serving public object');
-      res.status(500).json({ error: 'Failed to serve public object' });
-    }
-  },
-);
-
-/**
- * GET /storage/objects/*
- *
- * Serve object entities from PRIVATE_OBJECT_DIR.
- * These are served from a separate path from /public-objects and can optionally
- * be protected with authentication or ACL checks based on the use case.
- */
-router.get('/storage/objects/*path', async (req: Request, res: Response) => {
-  try {
-    const raw = req.params.path;
-    const wildcardPath = Array.isArray(raw) ? raw.join('/') : raw;
-    const objectPath = `/objects/${wildcardPath}`;
-    const objectFile =
-      await objectStorageService.getObjectEntityFile(objectPath);
-
-    // --- Protected route example (uncomment when using replit-auth) ---
-    // if (!req.isAuthenticated()) {
-    //   res.status(401).json({ error: "Unauthorized" });
-    //   return;
-    // }
-    // const canAccess = await objectStorageService.canAccessObjectEntity({
-    //   userId: req.user.id,
-    //   objectFile,
-    //   requestedPermission: ObjectPermission.READ,
-    // });
-    // if (!canAccess) {
-    //   res.status(403).json({ error: "Forbidden" });
-    //   return;
-    // }
-
-    const response = await objectStorageService.downloadObject(objectFile);
-
-    res.status(response.status);
-    response.headers.forEach((value, key) => res.setHeader(key, value));
-
-    if (response.body) {
-      const nodeStream = Readable.fromWeb(
-        response.body as ReadableStream<Uint8Array>,
-      );
-      nodeStream.pipe(res);
-    } else {
-      res.end();
-    }
-  } catch (error) {
-    if (error instanceof ObjectNotFoundError) {
-      req.log.warn({ err: error }, 'Object not found');
-      res.status(404).json({ error: 'Object not found' });
+    const id = safeFileId(String(req.params.id ?? ""));
+    if (!id) {
+      res.status(400).json({ error: "Identificador de archivo inválido." });
       return;
     }
-    req.log.error({ err: error }, 'Error serving object');
-    res.status(500).json({ error: 'Failed to serve object' });
-  }
-});
+
+    const body = req.body;
+    if (!Buffer.isBuffer(body)) {
+      res.status(400).json({ error: "Cuerpo binario inválido." });
+      return;
+    }
+
+    try {
+      await fsp.mkdir(UPLOADS_DIR, { recursive: true });
+      await fsp.writeFile(path.join(UPLOADS_DIR, id), body);
+      res.status(200).json({ ok: true });
+    } catch (error) {
+      req.log.error({ err: error }, "Error guardando archivo local");
+      res.status(500).json({ error: "No se pudo guardar el archivo." });
+    }
+  },
+);
+
+/**
+ * GET /storage/objects/*path
+ * Serves uploaded files from DATA_DIR/uploads.
+ */
+router.get(
+  "/storage/objects/*path",
+  requireAuth,
+  async (req: Request, res: Response) => {
+    const raw = req.params.path;
+    const wildcardPath = Array.isArray(raw) ? raw.join("/") : String(raw ?? "");
+    const id = safeFileId(wildcardPath);
+    if (!id) {
+      res.status(404).json({ error: "Archivo no encontrado." });
+      return;
+    }
+
+    const filePath = path.join(UPLOADS_DIR, id);
+    if (!fs.existsSync(filePath)) {
+      res.status(404).json({ error: "Archivo no encontrado." });
+      return;
+    }
+
+    let contentType = "application/octet-stream";
+    let fileName = id;
+    const metaPath = path.join(UPLOADS_DIR, `${id}.meta.json`);
+    if (fs.existsSync(metaPath)) {
+      try {
+        const meta = JSON.parse(await fsp.readFile(metaPath, "utf-8")) as {
+          contentType?: string;
+          name?: string;
+        };
+        if (meta.contentType) contentType = meta.contentType;
+        if (meta.name) fileName = meta.name.replace(/[\r\n"]/g, "_");
+      } catch {
+        // ignore malformed metadata
+      }
+    }
+
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Content-Disposition", `inline; filename="${fileName}"`);
+    fs.createReadStream(filePath).pipe(res);
+  },
+);
 
 export default router;

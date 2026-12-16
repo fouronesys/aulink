@@ -1,38 +1,33 @@
-import {
-  pgTable,
-  serial,
-  text,
-  integer,
-  boolean,
-  date,
-  timestamp,
-} from "drizzle-orm/pg-core";
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
-export const topicsTable = pgTable("topics", {
-  id: serial("id").primaryKey(),
+export const topicsTable = sqliteTable("topics", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),
   subject: text("subject").notNull(),
   summary: text("summary").notNull().default(""),
   content: text("content").notNull().default(""),
-  objectives: text("objectives").array().notNull().default([]),
+  objectives: text("objectives", { mode: "json" })
+    .$type<string[]>()
+    .notNull()
+    .default([]),
   readingTimeMinutes: integer("reading_time_minutes").notNull().default(10),
   attachmentUrl: text("attachment_url"),
   attachmentName: text("attachment_name"),
   teacherKey: text("teacher_key"),
-  isEnabled: boolean("is_enabled").notNull().default(false),
-  availableFrom: date("available_from", { mode: "string" }),
-  isCompletedByStudent: boolean("is_completed_by_student")
+  isEnabled: integer("is_enabled", { mode: "boolean" }).notNull().default(false),
+  availableFrom: text("available_from"),
+  isCompletedByStudent: integer("is_completed_by_student", { mode: "boolean" })
     .notNull()
     .default(false),
   orderIndex: integer("order_index").notNull().default(0),
-  createdAt: timestamp("created_at", { withTimezone: true })
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
     .notNull()
-    .defaultNow()
+    .$defaultFn(() => new Date())
     .$onUpdate(() => new Date()),
 });
 

@@ -883,13 +883,16 @@ components:
 
     AuthUser:
       type: object
-      required: [id, email, firstName, lastName, profileImageUrl]
+      required: [id, email, role, firstName, lastName, profileImageUrl]
       properties:
         id:
           type: string
         email:
           type: [string, "null"]
           format: email
+        role:
+          type: string
+          enum: [profesor, estudiante]
         firstName:
           type: [string, "null"]
         lastName:

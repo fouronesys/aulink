@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { asc, eq, inArray } from "drizzle-orm";
+import { requireTeacher } from "../middlewares/authMiddleware";
 import {
   db,
   studyPlanModulesTable,
@@ -54,7 +55,7 @@ router.get("/study-plan", async (_req, res): Promise<void> => {
   res.json(ListStudyPlanModulesResponse.parse(result));
 });
 
-router.post("/study-plan/modules", async (req, res): Promise<void> => {
+router.post("/study-plan/modules", requireTeacher, async (req, res): Promise<void> => {
   const parsed = CreateStudyPlanModuleBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -81,7 +82,7 @@ router.post("/study-plan/modules", async (req, res): Promise<void> => {
   );
 });
 
-router.patch("/study-plan/modules/:id", async (req, res): Promise<void> => {
+router.patch("/study-plan/modules/:id", requireTeacher, async (req, res): Promise<void> => {
   const params = UpdateStudyPlanModuleParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -153,7 +154,7 @@ router.patch("/study-plan/modules/:id", async (req, res): Promise<void> => {
   );
 });
 
-router.delete("/study-plan/modules/:id", async (req, res): Promise<void> => {
+router.delete("/study-plan/modules/:id", requireTeacher, async (req, res): Promise<void> => {
   const params = DeleteStudyPlanModuleParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -175,6 +176,7 @@ router.delete("/study-plan/modules/:id", async (req, res): Promise<void> => {
 
 router.post(
   "/study-plan/modules/:moduleId/items",
+  requireTeacher,
   async (req, res): Promise<void> => {
     const params = CreateStudyPlanItemParams.safeParse(req.params);
     if (!params.success) {
@@ -207,7 +209,7 @@ router.post(
   },
 );
 
-router.patch("/study-plan/items/:id", async (req, res): Promise<void> => {
+router.patch("/study-plan/items/:id", requireTeacher, async (req, res): Promise<void> => {
   const params = UpdateStudyPlanItemParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -234,7 +236,7 @@ router.patch("/study-plan/items/:id", async (req, res): Promise<void> => {
   res.json(UpdateStudyPlanItemResponse.parse(updated));
 });
 
-router.delete("/study-plan/items/:id", async (req, res): Promise<void> => {
+router.delete("/study-plan/items/:id", requireTeacher, async (req, res): Promise<void> => {
   const params = DeleteStudyPlanItemParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

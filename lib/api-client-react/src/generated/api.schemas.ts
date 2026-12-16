@@ -13,10 +13,19 @@ export interface ErrorEnvelope {
   error: string;
 }
 
+export type AuthUserRole = typeof AuthUserRole[keyof typeof AuthUserRole];
+
+
+export const AuthUserRole = {
+  profesor: 'profesor',
+  estudiante: 'estudiante',
+} as const;
+
 export interface AuthUser {
   id: string;
   /** @nullable */
   email: string | null;
+  role: AuthUserRole;
   /** @nullable */
   firstName: string | null;
   /** @nullable */

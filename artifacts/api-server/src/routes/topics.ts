@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { asc, eq } from "drizzle-orm";
 import { db, topicsTable } from "@workspace/db";
+import { requireTeacher } from "../middlewares/authMiddleware";
 import {
   ListTopicsQueryParams,
   ListTopicsResponse,
@@ -49,7 +50,7 @@ router.get("/topics", async (req, res): Promise<void> => {
   res.json(ListTopicsResponse.parse(rows));
 });
 
-router.post("/topics", async (req, res): Promise<void> => {
+router.post("/topics", requireTeacher, async (req, res): Promise<void> => {
   const parsed = CreateTopicBody.safeParse(req.body);
   if (!parsed.success) {
     req.log.warn({ errors: parsed.error.message }, "Invalid topic payload");
@@ -98,7 +99,7 @@ router.get("/topics/:id", async (req, res): Promise<void> => {
   res.json(GetTopicResponse.parse(topic));
 });
 
-router.patch("/topics/:id", async (req, res): Promise<void> => {
+router.patch("/topics/:id", requireTeacher, async (req, res): Promise<void> => {
   const params = UpdateTopicParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -125,7 +126,7 @@ router.patch("/topics/:id", async (req, res): Promise<void> => {
   res.json(UpdateTopicResponse.parse(updated));
 });
 
-router.delete("/topics/:id", async (req, res): Promise<void> => {
+router.delete("/topics/:id", requireTeacher, async (req, res): Promise<void> => {
   const params = DeleteTopicParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

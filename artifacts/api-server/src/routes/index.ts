@@ -6,15 +6,16 @@ import dashboardRouter from "./dashboard";
 import topicsRouter from "./topics";
 import studyPlanRouter from "./studyPlan";
 import assignmentsRouter from "./assignments";
+import { requireAuth } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
 router.use(storageRouter);
-router.use(dashboardRouter);
-router.use(topicsRouter);
-router.use(studyPlanRouter);
-router.use(assignmentsRouter);
+router.use(requireAuth, dashboardRouter);
+router.use(requireAuth, topicsRouter);
+router.use(requireAuth, studyPlanRouter);
+router.use(requireAuth, assignmentsRouter);
 
 export default router;

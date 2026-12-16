@@ -10,7 +10,7 @@ import {
   X,
   Terminal,
 } from "lucide-react";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/lib/auth";
 import { useUpload } from "@workspace/object-storage-web";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -228,7 +228,7 @@ export function FileUploadField({
   onChange: (f: UploadedFile) => void;
   label?: string;
 }) {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const pending = useRef<File | null>(null);
   const { uploadFile, isUploading, progress, error } = useUpload({
@@ -260,13 +260,10 @@ export function FileUploadField({
           </Button>
         </div>
       ) : !isAuthenticated ? (
-        <div className="flex flex-col gap-3 rounded-md border border-dashed border-border bg-secondary/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-md border border-dashed border-border bg-secondary/40 p-4">
           <p className="text-xs text-muted-foreground">
             Inicia sesión para subir archivos de código, comprimidos o PDF.
           </p>
-          <Button data-testid="button-login-upload" type="button" size="sm" onClick={login}>
-            <LogIn className="mr-2 h-3.5 w-3.5" /> Iniciar sesión para subir archivos
-          </Button>
         </div>
       ) : (
         <div>
