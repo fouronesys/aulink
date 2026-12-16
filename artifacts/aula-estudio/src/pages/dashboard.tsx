@@ -95,8 +95,8 @@ export default function Dashboard() {
       />
 
       <Stagger>
-        <section className="swiss-hero-grid relative overflow-hidden rounded-md border border-[#23262A] bg-[#111315] p-6 text-white md:p-8">
-          <div className="relative grid items-center gap-8 md:grid-cols-[auto_1fr_auto]">
+        <section className="swiss-hero-grid relative overflow-hidden rounded-md border border-[#23262A] bg-[#111315] p-5 text-white sm:p-6 md:p-8">
+          <div className="relative grid items-center justify-items-center gap-6 text-center md:grid-cols-[auto_1fr_auto] md:justify-items-start md:gap-8 md:text-left">
             <Ring value={data.studyPlanProgress} size={136} label="del plan" />
             <div>
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/55">

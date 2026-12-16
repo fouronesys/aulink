@@ -285,7 +285,7 @@ export default function TopicDetail() {
           <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {t.readingTimeMinutes} min de lectura</span>
           <span>Actualizado el {fmtDate(t.updatedAt)}</span>
         </div>
-        <h1 className="mt-4 text-4xl font-medium leading-[1.08] md:text-6xl" data-testid="text-topic-title">{t.title}</h1>
+        <h1 className="mt-4 break-words text-3xl font-medium leading-[1.08] sm:text-4xl md:text-6xl" data-testid="text-topic-title">{t.title}</h1>
         {t.summary && <p className="mt-5 font-display text-xl italic leading-relaxed text-muted-foreground">{t.summary}</p>}
       </Stagger>
 

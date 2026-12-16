@@ -203,16 +203,21 @@ export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const [open, setOpen] = useState(false);
   return (
-    <div className="min-h-[100dvh] md:pl-64">
+    <div className="min-h-[100dvh] overflow-x-clip md:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-sidebar text-sidebar-foreground md:block">
         <SidebarBody />
       </aside>
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-sidebar-border bg-sidebar px-4 py-3 text-sidebar-foreground md:hidden">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-sidebar-border bg-sidebar px-4 py-2.5 text-sidebar-foreground md:hidden">
         <Link href="/" className="flex items-center gap-2.5">
           <AulinkMark className="h-7 w-7" />
           <span className="font-display text-base font-bold tracking-tight text-white">Aulink</span>
         </Link>
-        <button data-testid="button-menu" onClick={() => setOpen(true)} aria-label="Abrir menú">
+        <button
+          data-testid="button-menu"
+          onClick={() => setOpen(true)}
+          aria-label="Abrir menú"
+          className="grid h-10 w-10 place-items-center rounded-md text-sidebar-foreground/85 hover:bg-sidebar-accent"
+        >
           <Menu className="h-5 w-5" />
         </button>
       </div>

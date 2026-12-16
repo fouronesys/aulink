@@ -15,14 +15,16 @@ function Row({ s }: { s: SubmissionWithAssignment }) {
   const [open, setOpen] = useState(s.status === "entregada");
   return (
     <div className="overflow-hidden rounded-2xl border bg-card" data-testid={`card-review-${s.id}`}>
-      <button data-testid={`button-expand-${s.id}`} onClick={() => setOpen(!open)} className="flex w-full items-center gap-4 p-5 text-left transition hover:bg-background/50">
+      <button data-testid={`button-expand-${s.id}`} onClick={() => setOpen(!open)} className="flex w-full flex-wrap items-center gap-3 p-4 text-left transition hover:bg-background/50 sm:flex-nowrap sm:gap-4 sm:p-5">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2"><p className="text-lg font-medium">{s.assignmentTitle}</p><SubjectTag subject={s.assignmentSubject} /></div>
+          <div className="flex flex-wrap items-center gap-2"><p className="text-base font-medium sm:text-lg">{s.assignmentTitle}</p><SubjectTag subject={s.assignmentSubject} /></div>
           <p className="text-xs text-muted-foreground">{s.studentName} · {fmtAgo(s.submittedAt)}</p>
         </div>
-        {s.score != null && <span className="font-display text-2xl">{s.score}<span className="text-sm text-muted-foreground">/{s.assignmentMaxScore}</span></span>}
-        <StatusPill status={s.status} />
-        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+        <div className="flex items-center gap-3">
+          {s.score != null && <span className="font-display text-xl sm:text-2xl">{s.score}<span className="text-sm text-muted-foreground">/{s.assignmentMaxScore}</span></span>}
+          <StatusPill status={s.status} />
+          <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+        </div>
       </button>
       {open && (
         <div className="grid gap-5 border-t p-5 md:grid-cols-2">
@@ -76,7 +78,7 @@ export default function Review() {
   return (
     <div>
       <PageHeader eyebrow="Bandeja de corrección" title="Evaluar entregas" lead="Lee, puntúa y deja una devolución que ayude a dar el siguiente paso." />
-      <div className="mb-6 inline-flex rounded-xl border bg-card p-1">
+      <div className="mb-6 flex flex-wrap gap-1 rounded-xl border bg-card p-1 sm:inline-flex">
         {([["entregada", "Pendientes de calificar"], ["calificada", "Calificadas"], ["all", "Todas"]] as const).map(([k, l]) => (
           <button key={k} data-testid={`filter-review-${k}`} onClick={() => setStatus(k)} className={cn("rounded-lg px-3 py-1.5 text-sm transition", status === k ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>{l}</button>
         ))}

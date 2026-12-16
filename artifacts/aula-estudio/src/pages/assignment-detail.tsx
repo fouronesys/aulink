@@ -306,7 +306,7 @@ export default function AssignmentDetail() {
                 </span>
               )}
             </div>
-            <h1 className="mt-3 text-4xl font-bold leading-[1.08] md:text-5xl" data-testid="text-assignment-title">
+            <h1 className="mt-3 break-words text-3xl font-bold leading-[1.08] sm:text-4xl md:text-5xl" data-testid="text-assignment-title">
               {a.title}
             </h1>
           </Stagger>

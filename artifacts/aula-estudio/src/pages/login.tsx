@@ -68,8 +68,31 @@ export default function Login() {
         </div>
       </div>
 
-      <div className="flex flex-col items-center justify-center px-6 py-12">
+      <div className="flex flex-col items-center justify-center px-5 py-10 sm:px-6 md:py-12">
         <div className="w-full max-w-sm space-y-7">
+          <div className="flex items-center gap-3 md:hidden">
+            <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" className="h-9 w-9 shrink-0">
+              <rect width="36" height="36" rx="4" fill="#1C2024" stroke="#2D3238" strokeWidth="1" />
+              <path
+                d="M8.5 26L14.5 10H18L24 26"
+                stroke="#F5F5F3"
+                strokeWidth="2.6"
+                strokeLinecap="square"
+                strokeLinejoin="miter"
+              />
+              <path d="M11.5 20.5H21" stroke="#E63B2E" strokeWidth="2.6" strokeLinecap="square" />
+              <rect x="25.5" y="22.5" width="4" height="4" fill="#E63B2E" />
+            </svg>
+            <div>
+              <p className="font-display text-lg font-bold leading-none tracking-tight text-foreground">
+                Aulink
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                Programación · C# y Unity
+              </p>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
               Acceso al aula

@@ -33,8 +33,8 @@ export default function Assignments() {
         lead="Tareas, exámenes, prácticas y proyectos con su fecha, su estado y su nota."
         actions={isTeacher && <AssignmentFormDialog trigger={<Button data-testid="button-new-assignment"><Plus className="mr-2 h-4 w-4" /> Nueva evaluación</Button>} />}
       />
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-xl border bg-card p-1">
+      <div className="mb-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border bg-card p-1 sm:inline-flex">
           {["all", "pendiente", "entregada", "calificada"].map((s) => (
             <button key={s} data-testid={`filter-status-${s}`} onClick={() => setStatus(s)}
               className={cn("rounded-lg px-3 py-1.5 text-sm transition", status === s ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
@@ -42,14 +42,16 @@ export default function Assignments() {
             </button>
           ))}
         </div>
-        <Select value={subject} onValueChange={setSubject}>
-          <SelectTrigger data-testid="select-filter-subject" className="w-44 bg-card"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Todas las materias</SelectItem>{subjects.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-        </Select>
-        <Select value={type} onValueChange={setType}>
-          <SelectTrigger data-testid="select-filter-type" className="w-40 bg-card"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Todos los tipos</SelectItem>{Object.entries(TYPE_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
-        </Select>
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+          <Select value={subject} onValueChange={setSubject}>
+            <SelectTrigger data-testid="select-filter-subject" className="w-full bg-card sm:w-44"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todas las materias</SelectItem>{subjects.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+          </Select>
+          <Select value={type} onValueChange={setType}>
+            <SelectTrigger data-testid="select-filter-type" className="w-full bg-card sm:w-40"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">Todos los tipos</SelectItem>{Object.entries(TYPE_LABEL).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
       </div>
 
       {isError ? (

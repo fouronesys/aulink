@@ -227,13 +227,13 @@ export default function Accounts() {
                     </div>
 
                     {resetId === u.id && (
-                      <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-secondary/40 p-3">
+                      <div className="flex flex-col gap-2 rounded-md border border-border bg-secondary/40 p-3 sm:flex-row sm:items-center">
                         <Input
                           type="password"
                           value={resetPassword}
                           onChange={(e) => setResetPassword(e.target.value)}
                           placeholder="Nueva contraseña (mín. 6 caracteres)"
-                          className="h-8 max-w-xs text-xs"
+                          className="h-8 w-full text-xs sm:max-w-xs"
                         />
                         <Button
                           type="button"
@@ -255,7 +255,7 @@ export default function Accounts() {
           <section className="rounded-lg border border-border bg-card p-6">
             <h2 className="mb-4 font-display text-lg font-bold">Crear nueva cuenta</h2>
             <form onSubmit={handleCreate} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <label className="text-xs font-medium">Nombre</label>
                   <Input

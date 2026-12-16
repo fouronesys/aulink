@@ -99,7 +99,7 @@ export default function Topics() {
                       ? `${access.label}. El contenido se desbloqueará el día correspondiente.`
                       : t.summary || "Sin resumen."}
                   </p>
-                  <div className="mt-5 flex items-center gap-4 border-t pt-4 font-mono text-[11px] text-muted-foreground">
+                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t pt-4 font-mono text-[11px] text-muted-foreground">
                     <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {t.readingTimeMinutes} min</span>
                     <span>{t.objectives.length} objetivos</span>
                     {t.availableFrom && <span>Desde {fmtShort(t.availableFrom)}</span>}

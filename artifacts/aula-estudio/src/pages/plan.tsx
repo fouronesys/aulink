@@ -108,7 +108,7 @@ function ModuleDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="bg-card">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto bg-card">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl font-bold">
             {mod ? "Editar módulo" : "Nuevo módulo"}
@@ -137,7 +137,7 @@ function ModuleDialog({
               placeholder="Objetivos técnicos y entregables de este bloque"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Inicio</Label>
               <Input
@@ -242,7 +242,7 @@ function ItemDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="bg-card">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto bg-card">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl font-bold">
             {item ? "Editar hito" : "Nuevo hito"}
@@ -252,7 +252,7 @@ function ItemDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Tipo</Label>
               <Select
@@ -379,138 +379,142 @@ function ItemRow({ item, moduleEnabled }: { item: StudyPlanItem; moduleEnabled: 
   return (
     <li
       className={cn(
-        "group flex items-start gap-3 px-3 py-3 transition hover:bg-secondary/50",
+        "group flex flex-col gap-2.5 px-3 py-3 transition hover:bg-secondary/50 sm:flex-row sm:items-start sm:gap-3",
         done && "opacity-65",
         !canStudentAccess && "opacity-60",
       )}
       data-testid={`row-item-${item.id}`}
     >
-      {canStudentAccess ? (
-        <CheckBox
-          testId={`button-toggle-item-${item.id}`}
-          checked={done}
-          disabled={toggle.isPending}
-          onClick={() => {
-            setOptimistic(!done);
-            toggle.mutate(
-              { id: item.id },
-              {
-                onSettled: () => {
-                  inv();
-                  setOptimistic(null);
-                },
-              },
-            );
-          }}
-        />
-      ) : (
-        <span
-          className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-sm border border-border bg-secondary text-muted-foreground"
-          title={access.label}
-        >
-          <Lock className="h-3 w-3" />
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              "text-sm font-medium transition-all",
-              done && "line-through decoration-accent decoration-2",
-            )}
-          >
-            {item.title}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary/70 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            <Icon className="h-2.5 w-2.5" /> {ITEM_LABEL[item.itemType]}
-          </span>
-          {!access.unlocked && (
-            <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-              <Lock className="h-2.5 w-2.5" />
-              {access.reason === "future_date"
-                ? `Abre el ${fmtShort(item.targetDate)}`
-                : "Sin habilitar"}
-            </span>
-          )}
-        </div>
+      <div className="flex min-w-0 flex-1 items-start gap-3">
         {canStudentAccess ? (
-          item.notes && <p className="mt-1 text-xs text-muted-foreground">{item.notes}</p>
-        ) : (
-          <p className="mt-1 text-xs italic text-muted-foreground">
-            {access.label}. El contenido se mostrará el día correspondiente.
-          </p>
-        )}
-      </div>
-      <span className="shrink-0 pt-0.5 font-mono text-[11px] text-muted-foreground">
-        {item.targetDate ? fmtShort(item.targetDate) : ""}
-      </span>
-      {href && (
-        <Link
-          href={href}
-          data-testid={`link-item-${item.id}`}
-          className="shrink-0 rounded-sm p-1 text-muted-foreground hover:text-accent"
-          title="Abrir"
-        >
-          <ArrowUpRight className="h-4 w-4" />
-        </Link>
-      )}
-      {isTeacher && (
-        <div className="flex shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            data-testid={`button-enable-item-${item.id}`}
-            onClick={() =>
-              updateItem.mutate(
-                { id: item.id, data: { isEnabled: !item.isEnabled } },
+          <CheckBox
+            testId={`button-toggle-item-${item.id}`}
+            checked={done}
+            disabled={toggle.isPending}
+            onClick={() => {
+              setOptimistic(!done);
+              toggle.mutate(
+                { id: item.id },
                 {
-                  onSuccess: () => {
+                  onSettled: () => {
                     inv();
-                    toast({
-                      title: !item.isEnabled ? "Clase habilitada" : "Clase bloqueada",
-                    });
+                    setOptimistic(null);
                   },
                 },
-              )
-            }
-            className={cn(
-              "rounded-sm p-1 transition",
-              item.isEnabled
-                ? "text-emerald-700 hover:bg-emerald-50"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            title={item.isEnabled ? "Deshabilitar clase" : "Habilitar clase"}
+              );
+            }}
+          />
+        ) : (
+          <span
+            className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-sm border border-border bg-secondary text-muted-foreground"
+            title={access.label}
           >
-            {item.isEnabled ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-          </button>
-          <ItemDialog
-            moduleId={item.moduleId}
-            item={item}
-            trigger={
-              <button
-                data-testid={`button-edit-item-${item.id}`}
-                className="rounded-sm p-1 text-muted-foreground hover:text-foreground"
-                title="Editar"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-            }
-          />
-          <Confirm
-            title="¿Quitar este hito?"
-            text="Se eliminará del plan de estudio."
-            onConfirm={() => del.mutate({ id: item.id }, { onSuccess: inv })}
-            trigger={
-              <button
-                data-testid={`button-delete-item-${item.id}`}
-                className="rounded-sm p-1 text-muted-foreground hover:text-destructive"
-                title="Eliminar"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            }
-          />
+            <Lock className="h-3 w-3" />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "text-sm font-medium transition-all",
+                done && "line-through decoration-accent decoration-2",
+              )}
+            >
+              {item.title}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary/70 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <Icon className="h-2.5 w-2.5" /> {ITEM_LABEL[item.itemType]}
+            </span>
+            {!access.unlocked && (
+              <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                <Lock className="h-2.5 w-2.5" />
+                {access.reason === "future_date"
+                  ? `Abre el ${fmtShort(item.targetDate)}`
+                  : "Sin habilitar"}
+              </span>
+            )}
+          </div>
+          {canStudentAccess ? (
+            item.notes && <p className="mt-1 text-xs text-muted-foreground">{item.notes}</p>
+          ) : (
+            <p className="mt-1 text-xs italic text-muted-foreground">
+              {access.label}. El contenido se mostrará el día correspondiente.
+            </p>
+          )}
         </div>
-      )}
+      </div>
+      <div className="flex items-center justify-end gap-1.5 pl-8 sm:shrink-0 sm:pl-0">
+        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+          {item.targetDate ? fmtShort(item.targetDate) : ""}
+        </span>
+        {href && (
+          <Link
+            href={href}
+            data-testid={`link-item-${item.id}`}
+            className="shrink-0 rounded-sm p-1.5 text-muted-foreground hover:text-accent"
+            title="Abrir"
+          >
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        )}
+        {isTeacher && (
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              data-testid={`button-enable-item-${item.id}`}
+              onClick={() =>
+                updateItem.mutate(
+                  { id: item.id, data: { isEnabled: !item.isEnabled } },
+                  {
+                    onSuccess: () => {
+                      inv();
+                      toast({
+                        title: !item.isEnabled ? "Clase habilitada" : "Clase bloqueada",
+                      });
+                    },
+                  },
+                )
+              }
+              className={cn(
+                "rounded-sm p-1.5 transition",
+                item.isEnabled
+                  ? "text-emerald-700 hover:bg-emerald-50"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+              title={item.isEnabled ? "Deshabilitar clase" : "Habilitar clase"}
+            >
+              {item.isEnabled ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+            </button>
+            <ItemDialog
+              moduleId={item.moduleId}
+              item={item}
+              trigger={
+                <button
+                  data-testid={`button-edit-item-${item.id}`}
+                  className="rounded-sm p-1.5 text-muted-foreground hover:text-foreground"
+                  title="Editar"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              }
+            />
+            <Confirm
+              title="¿Quitar este hito?"
+              text="Se eliminará del plan de estudio."
+              onConfirm={() => del.mutate({ id: item.id }, { onSuccess: inv })}
+              trigger={
+                <button
+                  data-testid={`button-delete-item-${item.id}`}
+                  className="rounded-sm p-1.5 text-muted-foreground hover:text-destructive"
+                  title="Eliminar"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              }
+            />
+          </div>
+        )}
+      </div>
     </li>
   );
 }
