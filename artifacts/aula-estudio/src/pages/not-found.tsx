@@ -2,11 +2,23 @@ import { Link } from "wouter";
 
 export default function NotFound() {
   return (
-    <div className="ruled mx-auto max-w-xl rounded-3xl border bg-card px-8 py-16 text-center">
-      <p className="font-mono text-xs uppercase tracking-[0.3em] text-muted-foreground">Página 404</p>
-      <h1 className="mt-4 font-display text-7xl text-primary">Hoja en blanco</h1>
-      <p className="mt-4 text-muted-foreground">Esta página no está en el cuaderno. Quizá se movió o nunca se escribió.</p>
-      <Link href="/" data-testid="link-404-home" className="mt-8 inline-block rounded-xl bg-primary px-5 py-2.5 text-sm text-primary-foreground transition hover:-translate-y-0.5">Volver al panel</Link>
+    <div className="tech-grid mx-auto max-w-xl rounded-md border border-border bg-card px-8 py-14 text-center">
+      <p className="font-mono text-xs font-semibold uppercase tracking-[0.25em] text-accent">
+        Error 404
+      </p>
+      <h1 className="mt-3 font-display text-4xl font-bold text-foreground">
+        Ruta no encontrada
+      </h1>
+      <p className="mt-3 text-sm text-muted-foreground">
+        El recurso que buscas no existe en Aulink o fue eliminado del temario.
+      </p>
+      <Link
+        href="/"
+        data-testid="link-404-home"
+        className="mt-7 inline-block rounded-md bg-primary px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-primary-foreground transition hover:bg-primary/90"
+      >
+        Volver al resumen
+      </Link>
     </div>
   );
 }

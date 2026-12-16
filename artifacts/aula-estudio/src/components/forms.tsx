@@ -85,20 +85,20 @@ export function TopicFormDialog({ topic, trigger, onSaved }: { topic?: Topic; tr
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto bg-card sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-3xl font-medium">{topic ? "Editar tema" : "Nuevo tema"}</DialogTitle>
-          <DialogDescription>Escribe la lección como la explicarías en clase.</DialogDescription>
+          <DialogTitle className="font-display text-2xl font-bold">{topic ? "Editar tema" : "Nuevo tema"}</DialogTitle>
+          <DialogDescription>Redacta la lección técnica con explicaciones claras y ejemplos de código.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
-            <Field label="Título"><Input data-testid="input-topic-title" value={f.title} onChange={set("title")} placeholder="Ej. Derivadas y razón de cambio" /></Field>
-            <Field label="Materia"><Input data-testid="input-topic-subject" value={f.subject} onChange={set("subject")} placeholder="Matemáticas" /></Field>
+            <Field label="Título"><Input data-testid="input-topic-title" value={f.title} onChange={set("title")} placeholder="Ej. Promesas y async/await en JavaScript" /></Field>
+            <Field label="Área / Módulo"><Input data-testid="input-topic-subject" value={f.subject} onChange={set("subject")} placeholder="JavaScript" /></Field>
           </div>
-          <Field label="Resumen"><Textarea data-testid="input-topic-summary" rows={2} value={f.summary} onChange={set("summary")} placeholder="Una o dos frases que anticipen la lección" /></Field>
-          <Field label="Objetivos de aprendizaje" hint="Uno por línea.">
-            <Textarea data-testid="input-topic-objectives" rows={3} value={f.objectives} onChange={set("objectives")} placeholder={"Comprender…\nAplicar…"} />
+          <Field label="Resumen"><Textarea data-testid="input-topic-summary" rows={2} value={f.summary} onChange={set("summary")} placeholder="Qué aprenderá el alumno y por qué importa en proyectos reales" /></Field>
+          <Field label="Objetivos técnicos" hint="Uno por línea.">
+            <Textarea data-testid="input-topic-objectives" rows={3} value={f.objectives} onChange={set("objectives")} placeholder={"Implementar…\nDepurar…"} />
           </Field>
           <Field label="Contenido de la lección">
-            <Textarea data-testid="input-topic-content" rows={10} className="font-serif text-[15px] leading-relaxed" value={f.content} onChange={set("content")} placeholder="Desarrolla aquí la explicación completa. Separa los párrafos con una línea en blanco." />
+            <Textarea data-testid="input-topic-content" rows={10} className="font-mono text-[13px] leading-relaxed" value={f.content} onChange={set("content")} placeholder="Desarrolla aquí la explicación, conceptos clave y ejemplos de código." />
           </Field>
           <Field label="Tiempo de lectura (minutos)">
             <Input data-testid="input-topic-reading" type="number" min={1} className="w-32" value={f.readingTimeMinutes} onChange={set("readingTimeMinutes")} />
@@ -173,13 +173,13 @@ export function AssignmentFormDialog({ assignment, trigger, onSaved }: { assignm
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto bg-card sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-3xl font-medium">{assignment ? "Editar evaluación" : "Nueva evaluación"}</DialogTitle>
-          <DialogDescription>Instrucciones claras, fecha concreta, puntuación justa.</DialogDescription>
+          <DialogTitle className="font-display text-2xl font-bold">{assignment ? "Editar evaluación" : "Nueva evaluación"}</DialogTitle>
+          <DialogDescription>Define los requisitos técnicos, criterios de evaluación y fecha límite.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
-            <Field label="Título"><Input data-testid="input-assignment-title" value={f.title} onChange={set("title")} placeholder="Ej. Ensayo sobre la Revolución Industrial" /></Field>
-            <Field label="Materia"><Input data-testid="input-assignment-subject" value={f.subject} onChange={set("subject")} placeholder="Historia" /></Field>
+            <Field label="Título"><Input data-testid="input-assignment-title" value={f.title} onChange={set("title")} placeholder="Ej. API REST de tareas con validación" /></Field>
+            <Field label="Área / Módulo"><Input data-testid="input-assignment-subject" value={f.subject} onChange={set("subject")} placeholder="Backend" /></Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Tipo">

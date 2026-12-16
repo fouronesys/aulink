@@ -85,7 +85,7 @@ export default function TopicDetail() {
       )}
 
       <Stagger i={2}>
-        <div className="lesson-body mt-10 font-serif text-[1.15rem] leading-[1.85] text-foreground/90" data-testid="text-topic-content">
+        <div className="lesson-body mt-8 text-[15px] leading-[1.8] text-foreground/90" data-testid="text-topic-content">
           {paragraphs.length ? paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>) : <p className="text-muted-foreground italic">Esta lección aún no tiene contenido escrito.</p>}
         </div>
       </Stagger>

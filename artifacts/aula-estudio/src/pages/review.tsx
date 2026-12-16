@@ -25,7 +25,7 @@ function Row({ s }: { s: SubmissionWithAssignment }) {
         <div className="grid gap-5 border-t p-5 md:grid-cols-2">
           <div className="space-y-3">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">Respuesta del estudiante</p>
-            <p className="whitespace-pre-line rounded-xl bg-background/60 p-4 font-serif leading-relaxed">{s.answerText || "Sin texto; revisa el archivo adjunto."}</p>
+            <p className="whitespace-pre-line rounded-md border border-border bg-secondary/40 p-4 font-mono text-xs leading-relaxed">{s.answerText || "Sin texto; revisa el archivo adjunto."}</p>
             {s.fileUrl && <FileLink url={s.fileUrl} name={s.fileName} testId={`link-review-file-${s.id}`} />}
             <Link href={`/evaluaciones/${s.assignmentId}`} data-testid={`link-review-assignment-${s.id}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">Ver evaluación <ArrowUpRight className="h-4 w-4" /></Link>
           </div>

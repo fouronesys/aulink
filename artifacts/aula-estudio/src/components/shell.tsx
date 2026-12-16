@@ -1,63 +1,118 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutGrid, Map, BookOpen, ClipboardList, Inbox, LogIn, LogOut, Menu, X } from "lucide-react";
+import {
+  LayoutGrid,
+  GitBranch,
+  Terminal,
+  FileCode2,
+  Inbox,
+  LogIn,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useRole } from "@/lib/app";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Panel principal", icon: LayoutGrid },
-  { href: "/plan", label: "Plan de estudio", icon: Map },
-  { href: "/temas", label: "Temas y lecciones", icon: BookOpen },
-  { href: "/evaluaciones", label: "Evaluaciones", icon: ClipboardList },
-  { href: "/revision", label: "Evaluar entregas", icon: Inbox, teacher: true },
+  { href: "/", label: "Resumen", code: "01", icon: LayoutGrid },
+  { href: "/plan", label: "Plan de estudio", code: "02", icon: GitBranch },
+  { href: "/temas", label: "Temario", code: "03", icon: Terminal },
+  { href: "/evaluaciones", label: "Evaluaciones", code: "04", icon: FileCode2 },
+  { href: "/revision", label: "Evaluar entregas", code: "05", icon: Inbox, teacher: true },
 ];
+
+function AulinkMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      fill="none"
+      aria-hidden="true"
+      className={cn("h-9 w-9 shrink-0", className)}
+    >
+      <rect width="36" height="36" rx="4" fill="#1C2024" stroke="#2D3238" strokeWidth="1" />
+      <path
+        d="M8.5 26L14.5 10H18L24 26"
+        stroke="#F5F5F3"
+        strokeWidth="2.6"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
+      />
+      <path d="M11.5 20.5H21" stroke="#E63B2E" strokeWidth="2.6" strokeLinecap="square" />
+      <rect x="25.5" y="22.5" width="4" height="4" fill="#E63B2E" />
+    </svg>
+  );
+}
 
 function RoleSwitch() {
   const { role, setRole } = useRole();
   return (
-    <div className="relative grid grid-cols-2 rounded-xl bg-sidebar-accent p-1 text-xs font-semibold">
-      <motion.span
-        layout
-        transition={{ type: "spring", stiffness: 420, damping: 34 }}
-        className="absolute inset-y-1 w-[calc(50%-4px)] rounded-lg bg-sidebar-primary"
-        style={{ left: role === "estudiante" ? 4 : "50%" }}
-      />
-      {(["estudiante", "profesor"] as const).map((r) => (
-        <button
-          key={r}
-          data-testid={`button-role-${r}`}
-          onClick={() => setRole(r)}
-          className={cn("relative z-10 rounded-lg py-2 transition-colors", role === r ? "text-sidebar-primary-foreground" : "text-sidebar-foreground/70 hover:text-sidebar-foreground")}
-        >
-          {r === "estudiante" ? "Estudiante" : "Profesor"}
-        </button>
-      ))}
+    <div className="space-y-2">
+      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-sidebar-foreground/45">
+        Perspectiva
+      </p>
+      <div className="relative grid grid-cols-2 rounded-md border border-sidebar-border bg-[#0A0B0D] p-0.5 text-xs font-medium">
+        <motion.span
+          layout
+          transition={{ type: "spring", stiffness: 460, damping: 36 }}
+          className="absolute inset-y-0.5 w-[calc(50%-2px)] rounded-[4px] bg-sidebar-primary"
+          style={{ left: role === "estudiante" ? 2 : "50%" }}
+        />
+        {(["estudiante", "profesor"] as const).map((r) => (
+          <button
+            key={r}
+            data-testid={`button-role-${r}`}
+            onClick={() => setRole(r)}
+            className={cn(
+              "relative z-10 rounded-[4px] py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors",
+              role === r
+                ? "text-sidebar-primary-foreground font-semibold"
+                : "text-sidebar-foreground/60 hover:text-sidebar-foreground",
+            )}
+          >
+            {r === "estudiante" ? "Alumno" : "Profesor"}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
 function AuthBlock() {
   const { user, isAuthenticated, isLoading, login, logout } = useAuth();
-  if (isLoading) return <div className="h-11 animate-pulse rounded-xl bg-sidebar-accent" />;
+  if (isLoading) return <div className="h-10 animate-pulse rounded-md bg-sidebar-accent" />;
   if (!isAuthenticated)
     return (
-      <button data-testid="button-login" onClick={login} className="flex w-full items-center justify-center gap-2 rounded-xl border border-sidebar-border py-2.5 text-sm transition hover:bg-sidebar-accent">
-        <LogIn className="h-4 w-4" /> Iniciar sesión
+      <button
+        data-testid="button-login"
+        onClick={login}
+        className="flex w-full items-center justify-center gap-2 rounded-md border border-sidebar-border bg-sidebar-accent/40 py-2 text-xs font-medium tracking-wide text-sidebar-foreground transition hover:border-sidebar-foreground/30 hover:bg-sidebar-accent"
+      >
+        <LogIn className="h-3.5 w-3.5 text-sidebar-primary" /> Iniciar sesión
       </button>
     );
-  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.email || "Tu cuenta";
+  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.email || "Cuenta";
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-sidebar-accent p-2">
+    <div className="flex items-center gap-2.5 rounded-md border border-sidebar-border bg-sidebar-accent/60 p-2">
       {user?.profileImageUrl ? (
-        <img src={user.profileImageUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />
+        <img src={user.profileImageUrl} alt="" className="h-7 w-7 rounded-sm object-cover" />
       ) : (
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">{name.slice(0, 2).toUpperCase()}</span>
+        <span className="grid h-7 w-7 place-items-center rounded-sm bg-sidebar-primary font-mono text-[11px] font-semibold text-sidebar-primary-foreground">
+          {name.slice(0, 2).toUpperCase()}
+        </span>
       )}
-      <span className="min-w-0 flex-1 truncate text-sm" data-testid="text-username">{name}</span>
-      <button data-testid="button-logout" onClick={logout} title="Cerrar sesión" className="rounded-lg p-2 hover:bg-sidebar/60">
-        <LogOut className="h-4 w-4" />
+      <span className="min-w-0 flex-1 truncate text-xs font-medium" data-testid="text-username">
+        {name}
+      </span>
+      <button
+        data-testid="button-logout"
+        onClick={logout}
+        title="Cerrar sesión"
+        className="rounded-sm p-1.5 text-sidebar-foreground/60 transition hover:bg-sidebar hover:text-sidebar-foreground"
+      >
+        <LogOut className="h-3.5 w-3.5" />
         <span className="sr-only">Cerrar sesión</span>
       </button>
     </div>
@@ -68,16 +123,34 @@ function SidebarBody({ onNav }: { onNav?: () => void }) {
   const [loc] = useLocation();
   const { isTeacher } = useRole();
   return (
-    <div className="flex h-full flex-col gap-8 p-5">
-      <Link href="/" onClick={onNav} className="flex items-center gap-3" data-testid="link-home-logo">
-        <span className="grid h-10 w-10 rotate-[-6deg] place-items-center rounded-xl bg-sidebar-primary font-display text-xl font-semibold text-sidebar-primary-foreground">A</span>
-        <span>
-          <span className="block font-display text-xl leading-none">Aula Estudio</span>
-          <span className="text-[11px] uppercase tracking-[0.2em] text-sidebar-foreground/60">cuaderno vivo</span>
-        </span>
-      </Link>
-      <RoleSwitch />
-      <nav className="flex flex-col gap-1">
+    <div className="flex h-full flex-col border-r border-sidebar-border">
+      <div className="border-b border-sidebar-border px-5 py-5">
+        <Link
+          href="/"
+          onClick={onNav}
+          className="flex items-center gap-3"
+          data-testid="link-home-logo"
+        >
+          <AulinkMark />
+          <span className="min-w-0">
+            <span className="block font-display text-lg font-bold leading-none tracking-tight text-white">
+              Aulink
+            </span>
+            <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.2em] text-sidebar-foreground/50">
+              Programación
+            </span>
+          </span>
+        </Link>
+      </div>
+
+      <div className="border-b border-sidebar-border px-5 py-4">
+        <RoleSwitch />
+      </div>
+
+      <nav className="flex flex-col gap-0.5 px-3 py-4">
+        <p className="mb-2 px-2 font-mono text-[10px] uppercase tracking-[0.18em] text-sidebar-foreground/40">
+          Índice
+        </p>
         {NAV.filter((n) => !n.teacher || isTeacher).map((n) => {
           const active = n.href === "/" ? loc === "/" : loc.startsWith(n.href);
           return (
@@ -87,21 +160,39 @@ function SidebarBody({ onNav }: { onNav?: () => void }) {
               onClick={onNav}
               data-testid={`link-nav-${n.href.replace("/", "") || "panel"}`}
               className={cn(
-                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
-                active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                "group relative flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                active
+                  ? "bg-sidebar-accent text-white"
+                  : "text-sidebar-foreground/65 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
               )}
             >
-              {active && <motion.span layoutId="nav-mark" className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-sidebar-primary" />}
-              <n.icon className="h-4 w-4 transition-transform group-hover:-rotate-6" />
-              {n.label}
+              {active && (
+                <motion.span
+                  layoutId="nav-mark"
+                  className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-sidebar-primary"
+                />
+              )}
+              <n.icon
+                className={cn(
+                  "h-4 w-4 shrink-0 transition-colors",
+                  active ? "text-sidebar-primary" : "text-sidebar-foreground/45 group-hover:text-sidebar-foreground/80",
+                )}
+              />
+              <span className="flex-1 truncate">{n.label}</span>
+              <span className="font-mono text-[10px] text-sidebar-foreground/35">{n.code}</span>
             </Link>
           );
         })}
       </nav>
-      <div className="mt-auto space-y-3">
-        <p className="text-xs leading-relaxed text-sidebar-foreground/55">
-          Viendo como <span className="text-sidebar-primary">{isTeacher ? "profesor" : "estudiante"}</span>. Cambia de perspectiva cuando quieras.
-        </p>
+
+      <div className="mt-auto space-y-3 border-t border-sidebar-border px-5 py-4">
+        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-sidebar-foreground/50">
+          <span>Sesión activa</span>
+          <span className="flex items-center gap-1.5 text-sidebar-foreground/80">
+            <span className="h-1.5 w-1.5 rounded-full bg-sidebar-primary" />
+            {isTeacher ? "Profesor" : "Alumno"}
+          </span>
+        </div>
         <AuthBlock />
       </div>
     </div>
@@ -112,12 +203,15 @@ export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const [open, setOpen] = useState(false);
   return (
-    <div className="min-h-[100dvh] md:pl-72">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 bg-sidebar text-sidebar-foreground md:block">
+    <div className="min-h-[100dvh] md:pl-64">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-sidebar text-sidebar-foreground md:block">
         <SidebarBody />
       </aside>
-      <div className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-4 py-3 text-sidebar-foreground md:hidden">
-        <span className="font-display text-lg">Aula Estudio</span>
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-sidebar-border bg-sidebar px-4 py-3 text-sidebar-foreground md:hidden">
+        <Link href="/" className="flex items-center gap-2.5">
+          <AulinkMark className="h-7 w-7" />
+          <span className="font-display text-base font-bold tracking-tight text-white">Aulink</span>
+        </Link>
         <button data-testid="button-menu" onClick={() => setOpen(true)} aria-label="Abrir menú">
           <Menu className="h-5 w-5" />
         </button>
@@ -125,15 +219,26 @@ export function Shell({ children }: { children: ReactNode }) {
       <AnimatePresence>
         {open && (
           <>
-            <motion.div className="fixed inset-0 z-40 bg-black/40 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
+            <motion.div
+              className="fixed inset-0 z-40 bg-black/50 md:hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpen(false)}
+            />
             <motion.aside
-              className="fixed inset-y-0 left-0 z-50 w-72 bg-sidebar text-sidebar-foreground md:hidden"
-              initial={{ x: -300 }}
+              className="fixed inset-y-0 left-0 z-50 w-64 bg-sidebar text-sidebar-foreground md:hidden"
+              initial={{ x: -280 }}
               animate={{ x: 0 }}
-              exit={{ x: -300 }}
-              transition={{ type: "spring", stiffness: 380, damping: 36 }}
+              exit={{ x: -280 }}
+              transition={{ type: "spring", stiffness: 420, damping: 38 }}
             >
-              <button className="absolute right-4 top-5" onClick={() => setOpen(false)} aria-label="Cerrar menú" data-testid="button-close-menu">
+              <button
+                className="absolute right-4 top-5 text-sidebar-foreground/70 hover:text-white"
+                onClick={() => setOpen(false)}
+                aria-label="Cerrar menú"
+                data-testid="button-close-menu"
+              >
                 <X className="h-5 w-5" />
               </button>
               <SidebarBody onNav={() => setOpen(false)} />
@@ -141,9 +246,15 @@ export function Shell({ children }: { children: ReactNode }) {
           </>
         )}
       </AnimatePresence>
-      <main className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-12">
+      <main className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10">
         <AnimatePresence mode="wait">
-          <motion.div key={loc} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
+          <motion.div
+            key={loc}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
             {children}
           </motion.div>
         </AnimatePresence>

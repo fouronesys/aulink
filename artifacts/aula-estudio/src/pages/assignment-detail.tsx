@@ -25,7 +25,7 @@ function SubmissionCard({ s, maxScore, canGrade }: { s: Submission; maxScore: nu
         </div>
         <StatusPill status={s.status} />
       </div>
-      {s.answerText && <p className="mt-4 whitespace-pre-line rounded-xl bg-background/60 p-4 font-serif leading-relaxed">{s.answerText}</p>}
+      {s.answerText && <p className="mt-4 whitespace-pre-line rounded-md border border-border bg-secondary/40 p-4 font-mono text-xs leading-relaxed">{s.answerText}</p>}
       {s.fileUrl && <div className="mt-3"><FileLink url={s.fileUrl} name={s.fileName} testId={`link-submission-file-${s.id}`} /></div>}
       {s.status === "calificada" && s.score != null && !editing && (
         <div className="mt-4 flex gap-4 rounded-xl border-l-4 border-[hsl(158_40%_34%)] bg-[hsl(158_40%_34%/.07)] p-4">
@@ -71,7 +71,7 @@ function SubmitForm({ assignmentId }: { assignmentId: number }) {
     <form onSubmit={submit} className="space-y-4 rounded-2xl border-2 border-primary/20 bg-card p-6">
       <h2 className="flex items-center gap-2 text-2xl"><Send className="h-5 w-5 text-accent" /> Tu entrega</h2>
       <div className="space-y-1.5"><Label>Nombre</Label><Input data-testid="input-student-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre completo" /></div>
-      <div className="space-y-1.5"><Label>Respuesta</Label><Textarea data-testid="input-answer" rows={8} className="font-serif text-[15px] leading-relaxed" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Desarrolla tu respuesta aquí…" /></div>
+      <div className="space-y-1.5"><Label>Respuesta / Código</Label><Textarea data-testid="input-answer" rows={8} className="font-mono text-[13px] leading-relaxed" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Pega tu código, enlace al repositorio o explicación técnica aquí…" /></div>
       <FileUploadField value={file} onChange={setFile} label="Archivo de la entrega (opcional)" />
       <div className="flex justify-end"><Button data-testid="button-submit-assignment" type="submit" disabled={create.isPending}>{create.isPending ? "Enviando…" : "Enviar entrega"}</Button></div>
     </form>
@@ -138,8 +138,8 @@ export default function AssignmentDetail() {
           </Stagger>
           <Stagger i={2}>
             <section>
-              <h2 className="mb-3 text-2xl">Instrucciones</h2>
-              <div className="ruled whitespace-pre-line rounded-2xl border bg-card p-6 font-serif text-[1.05rem] leading-8">{a.description || "Sin instrucciones adicionales."}</div>
+              <h2 className="mb-3 text-xl font-bold">Instrucciones</h2>
+              <div className="whitespace-pre-line rounded-md border border-border bg-card p-6 text-sm leading-7">{a.description || "Sin instrucciones adicionales."}</div>
             </section>
           </Stagger>
           {(data.topicTitle || a.attachmentUrl) && (
