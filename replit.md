@@ -1,45 +1,28 @@
-# [Project name]
+# Aulink
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Plataforma privada de mentoría y aula virtual para **Programación (C# y Unity · Bloque 01, 12 semanas)** con inicio de sesión local, base de datos SQLite embebida, ejercicios digitales sin papel, exportación editorial a PDF y despliegue en un solo contenedor para CapRover.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/api-server run dev` — ejecuta el servidor de API Express
+- `pnpm --filter @workspace/aula-estudio run dev` — ejecuta la app web Vite
+- `pnpm run typecheck` — verificación de tipos en todo el monorepo
+- `pnpm --filter @workspace/api-spec run codegen` — regenera hooks React y esquemas Zod desde OpenAPI
+- `pnpm --filter @workspace/scripts run seed -- --reset` — reinicia y recarga el currículo completo de 12 semanas
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Frontend: React + Vite + Tailwind CSS + React Query + Wouter
+- Backend: Express 5 + SQLite embebido (`better-sqlite3` en modo WAL) + Drizzle ORM
+- Autenticación: sesiones locales en SQLite + contraseñas cifradas con `scrypt` (`node:crypto`)
+- Almacenamiento: disco local en `DATA_DIR/uploads/`
+- Despliegue: `Dockerfile` multi-stage + `captain-definition` (ver `DEPLOY_CAPROVER.md`)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
-
-## Architecture decisions
-
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
-
-## User preferences
-
-_Populate as you build — explicit user instructions worth remembering across sessions._
-
-## Gotchas
-
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- `artifacts/aula-estudio` — interfaz web (login, resumen, plan de estudio, temario, evaluaciones, examen seguro, tabla de seguimiento digital, exportación PDF y gestión de cuentas)
+- `artifacts/api-server` — servidor Express, rutas API, autenticación local, bootstrap SQLite y servicio de archivos estáticos en producción
+- `lib/db` — esquema Drizzle SQLite, auto-bootstrap de tablas y semilla del currículo (`seedCurriculum.ts`)
+- `lib/api-spec` — especificación OpenAPI y generador Orval
+- `DEPLOY_CAPROVER.md` — guía paso a paso para desplegar en CapRover con volumen persistente `/app/data`
