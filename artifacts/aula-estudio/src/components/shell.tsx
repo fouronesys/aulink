@@ -251,7 +251,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </>
         )}
       </AnimatePresence>
-      <main className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10">
+      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 sm:px-5 sm:py-8 md:px-10 md:py-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={loc}

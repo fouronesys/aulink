@@ -160,16 +160,16 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[1.25fr_1fr]">
-        <div className="space-y-8">
-          <section>
-            <div className="mb-4 flex items-center justify-between border-b border-border pb-2.5">
+      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-8">
+          <section className="min-w-0">
+            <div className="mb-4 flex items-center justify-between gap-2 border-b border-border pb-2.5">
               <h2 className="flex items-center gap-2 text-lg font-bold">
-                <CalendarClock className="h-4 w-4 text-accent" /> Próximas entregas
+                <CalendarClock className="h-4 w-4 shrink-0 text-accent" /> Próximas entregas
               </h2>
               <Link
                 href="/evaluaciones"
-                className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                className="shrink-0 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
               >
                 Ver todas
               </Link>
@@ -186,7 +186,7 @@ export default function Dashboard() {
                     <Link
                       href={`/evaluaciones/${a.id}`}
                       data-testid={`link-upcoming-${a.id}`}
-                      className="group flex items-center gap-4 rounded-md border border-border bg-card p-3.5 transition hover:border-foreground"
+                      className="group flex min-w-0 items-start gap-3 rounded-md border border-border bg-card p-3.5 transition hover:border-foreground sm:items-center sm:gap-4"
                     >
                       <div className="w-12 shrink-0 rounded-sm border border-border bg-secondary/70 py-1.5 text-center">
                         <div className="font-mono text-base font-semibold leading-none">
@@ -197,14 +197,19 @@ export default function Dashboard() {
                         </div>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold group-hover:text-accent">
+                        <p className="break-words text-sm font-semibold leading-snug group-hover:text-accent sm:truncate">
                           {a.title}
                         </p>
                         <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                           {TYPE_LABEL[a.assignmentType]} · {dueLabel(a.dueDate)}
                         </p>
+                        <div className="mt-1.5 sm:hidden">
+                          <SubjectTag subject={a.subject} />
+                        </div>
                       </div>
-                      <SubjectTag subject={a.subject} />
+                      <div className="hidden shrink-0 sm:block">
+                        <SubjectTag subject={a.subject} />
+                      </div>
                     </Link>
                   </Stagger>
                 ))}
@@ -261,7 +266,7 @@ export default function Dashboard() {
           )}
         </div>
 
-        <section>
+        <section className="min-w-0">
           <div className="mb-4 border-b border-border pb-2.5">
             <h2 className="text-lg font-bold">Registro de actividad</h2>
           </div>
@@ -271,22 +276,22 @@ export default function Dashboard() {
               text="Aquí aparecerán los temas publicados, entregas y calificaciones."
             />
           ) : (
-            <ol className="relative space-y-1 border-l border-border pl-5">
+            <ol className="relative ml-2.5 space-y-1 border-l border-border pl-5">
               {data.recentActivity.map((a, i) => {
                 const Icon = KIND_ICON[a.kind] ?? Terminal;
                 return (
                   <Stagger key={a.id} i={i}>
-                    <li className="relative">
+                    <li className="relative min-w-0">
                       <span className="absolute -left-[30px] top-3 grid h-5 w-5 place-items-center rounded-sm border border-border bg-card text-foreground">
                         <Icon className="h-3 w-3 text-accent" />
                       </span>
                       <Link
                         href={a.linkPath}
                         data-testid={`link-activity-${a.id}`}
-                        className="block rounded-md p-2.5 transition hover:bg-card"
+                        className="block min-w-0 rounded-md p-2.5 transition hover:bg-card"
                       >
-                        <p className="text-sm font-medium leading-snug">{a.title}</p>
-                        <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                        <p className="break-words text-sm font-medium leading-snug">{a.title}</p>
+                        <p className="mt-0.5 break-words font-mono text-[11px] text-muted-foreground">
                           {a.subtitle} · {fmtAgo(a.timestamp)}
                         </p>
                       </Link>

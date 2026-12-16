@@ -149,8 +149,8 @@ export default function Accounts() {
         lead="Crea cuentas de alumnos o docentes y restablece contraseñas sin servicios externos."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <section className="rounded-lg border border-border bg-card p-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-display text-lg font-bold">Usuarios registrados</h2>
             <span className="font-mono text-xs text-muted-foreground">{users.length} cuentas</span>

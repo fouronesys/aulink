@@ -590,7 +590,7 @@ export default function Plan() {
             return (
               <Stagger key={m.id} i={i}>
                 <section
-                  className="grid gap-4 md:grid-cols-[120px_1fr]"
+                  className="grid grid-cols-1 gap-4 md:grid-cols-[120px_minmax(0,1fr)]"
                   data-testid={`card-module-${m.id}`}
                 >
                   <div className="flex flex-row items-baseline justify-between border-t-2 border-foreground pt-3 md:flex-col md:justify-start">
