@@ -13,15 +13,18 @@ import {
   Unlock,
   KeyRound,
   ChevronDown,
+  Download,
 } from "lucide-react";
 import {
   useGetAssignment,
   getGetAssignmentQueryKey,
   useUpdateAssignment,
   useDeleteAssignment,
+  type Assignment,
   type AssignmentQuestion,
   type Submission,
 } from "@workspace/api-client-react";
+import { exportAssignmentBlankPdf, exportSubmissionPdf } from "@/lib/pdf-export";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
@@ -39,11 +42,13 @@ import NotFound from "@/pages/not-found";
 
 function SubmissionCard({
   s,
+  assignment,
   maxScore,
   canGrade,
   questions,
 }: {
   s: Submission;
+  assignment: Assignment;
   maxScore: number;
   canGrade: boolean;
   questions: AssignmentQuestion[];
@@ -58,7 +63,18 @@ function SubmissionCard({
             Entregada {fmtAgo(s.submittedAt)} · {fmtDate(s.submittedAt, "d MMM yyyy, HH:mm")}
           </p>
         </div>
-        <StatusPill status={s.status} />
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid={`button-export-submission-${s.id}`}
+            onClick={() => exportSubmissionPdf(assignment, s, { isTeacher: canGrade })}
+          >
+            <Download className="mr-1.5 h-3.5 w-3.5" /> PDF
+          </Button>
+          <StatusPill status={s.status} />
+        </div>
       </div>
 
       {canGrade && <IntegrityReport submission={s} />}
@@ -180,7 +196,7 @@ export default function AssignmentDetail() {
 
   return (
     <div>
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/evaluaciones"
           data-testid="link-back-assignments"
@@ -188,16 +204,37 @@ export default function AssignmentDetail() {
         >
           <ArrowLeft className="h-4 w-4" /> Evaluaciones
         </Link>
-        {isTeacher && (
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid="button-export-assignment-blank"
+            onClick={() => exportAssignmentBlankPdf(a, { includeTeacherKey: false })}
+          >
+            <Download className="mr-1.5 h-3.5 w-3.5" /> PDF para llenar
+          </Button>
+          {isTeacher && hasTeacherKey && (
             <Button
               type="button"
               size="sm"
-              variant={a.isEnabled ? "outline" : "default"}
-              data-testid="button-enable-assignment"
-              disabled={updateAssignment.isPending}
-              onClick={() =>
-                updateAssignment.mutate(
+              variant="outline"
+              data-testid="button-export-assignment-key"
+              onClick={() => exportAssignmentBlankPdf(a, { includeTeacherKey: true })}
+            >
+              <Download className="mr-1.5 h-3.5 w-3.5" /> PDF con clave
+            </Button>
+          )}
+          {isTeacher && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant={a.isEnabled ? "outline" : "default"}
+                data-testid="button-enable-assignment"
+                disabled={updateAssignment.isPending}
+                onClick={() =>
+                  updateAssignment.mutate(
                   { id, data: { isEnabled: !a.isEnabled } },
                   {
                     onSuccess: () => {
@@ -249,8 +286,9 @@ export default function AssignmentDetail() {
                 </Button>
               }
             />
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr]">
@@ -440,6 +478,7 @@ export default function AssignmentDetail() {
                   <Stagger key={s.id} i={i}>
                     <SubmissionCard
                       s={s}
+                      assignment={a}
                       maxScore={a.maxScore}
                       canGrade={isTeacher}
                       questions={a.questions ?? []}

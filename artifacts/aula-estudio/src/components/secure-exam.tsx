@@ -26,7 +26,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { FileUploadField, type UploadedFile } from "@/components/kit";
+import { AnswerContentView, TraceTableBuilder } from "@/components/trace-table";
 import { useInvalidateAll } from "@/lib/app";
+import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 function fmtTimer(sec: number): string {
@@ -94,14 +96,10 @@ export function StructuredAnswersView({
                 </span>
               )}
             </div>
-            <pre
-              className={cn(
-                "whitespace-pre-wrap break-words rounded-sm bg-card p-2.5 text-xs leading-relaxed text-foreground",
-                q?.inputType === "code" ? "font-mono" : "font-sans text-sm",
-              )}
-            >
-              {item.answer.trim() || "(Sin respuesta)"}
-            </pre>
+            <AnswerContentView
+              text={item.answer}
+              isCode={q?.inputType === "code"}
+            />
             {isTeacher && q?.teacherKey && (
               <p className="mt-2 rounded-sm border-l-2 border-accent bg-accent/5 px-2.5 py-1.5 text-xs text-muted-foreground">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
@@ -273,13 +271,18 @@ export function InteractiveSubmissionArea({
   assignment: Assignment;
   existingSubmissionsCount: number;
 }) {
-  const draftKey = `aulink-draft-${assignment.id}`;
+  const { user } = useAuth();
+  const defaultStudentName =
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.email ||
+    "Estudiante";
+  const draftKey = `aulink-draft-${user?.id ?? "anon"}-${assignment.id}`;
   const questions = assignment.questions ?? [];
   const isLocked =
     assignment.maxAttempts != null &&
     existingSubmissionsCount >= assignment.maxAttempts;
 
-  const [studentName, setStudentName] = useState("Estudiante");
+  const [studentName, setStudentName] = useState(defaultStudentName);
   const [answerMap, setAnswerMap] = useState<Record<string, string>>(() => {
     try {
       const saved = localStorage.getItem(draftKey);
@@ -737,13 +740,13 @@ export function InteractiveSubmissionArea({
         <div>
           <h3 className="font-display text-xl font-bold">
             {questions.length > 0
-              ? "Resolver ejercicios y subir evidencias"
+              ? "Resolver ejercicios en el aula"
               : "Enviar entrega"}
           </h3>
           <p className="text-xs text-muted-foreground">
             {questions.length > 0
-              ? "Llena tus respuestas aquí mismo (se guarda un borrador automático) y/o adjunta fotos del cuaderno, capturas o código."
-              : "Escribe tu respuesta y/o adjunta un archivo de evidencia."}
+              ? "Completa todas tus respuestas y pruebas de escritorio directamente aquí, sin usar papel. Tu avance se guarda automáticamente."
+              : "Escribe tu respuesta y/o adjunta un archivo complementario."}
           </p>
         </div>
       )}
@@ -787,12 +790,39 @@ export function InteractiveSubmissionArea({
               <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
                 {q.prompt}
               </p>
+              {q.inputType !== "code" && (
+                <TraceTableBuilder
+                  onInsert={(mdTable) =>
+                    setAnswerMap((prev) => {
+                      const current = (prev[q.id] ?? "").trim();
+                      return {
+                        ...prev,
+                        [q.id]: current ? `${current}\n\n${mdTable}` : mdTable,
+                      };
+                    })
+                  }
+                />
+              )}
               <Textarea
                 id={`q-${q.id}`}
                 data-testid={`input-question-${idx}`}
                 rows={q.inputType === "code" ? 6 : 4}
                 spellCheck={q.inputType !== "code"}
                 value={answerMap[q.id] ?? ""}
+                onKeyDown={(e) => {
+                  if (q.inputType === "code" && e.key === "Tab") {
+                    e.preventDefault();
+                    const el = e.currentTarget;
+                    const start = el.selectionStart;
+                    const end = el.selectionEnd;
+                    const val = answerMap[q.id] ?? "";
+                    const next = `${val.slice(0, start)}  ${val.slice(end)}`;
+                    setAnswerMap((prev) => ({ ...prev, [q.id]: next }));
+                    requestAnimationFrame(() => {
+                      el.selectionStart = el.selectionEnd = start + 2;
+                    });
+                  }
+                }}
                 onChange={(e) =>
                   setAnswerMap((prev) => ({ ...prev, [q.id]: e.target.value }))
                 }
@@ -802,8 +832,8 @@ export function InteractiveSubmissionArea({
                 )}
                 placeholder={
                   q.inputType === "code"
-                    ? "// Escribe aquí tu código C# o traza paso a paso..."
-                    : "Escribe aquí tu respuesta, tabla de escritorio o explicación..."
+                    ? "// Escribe aquí tu código C# (puedes usar Tab para sangría)..."
+                    : "Escribe aquí tu respuesta o usa la tabla de seguimiento digital de arriba..."
                 }
               />
             </div>
@@ -832,7 +862,7 @@ export function InteractiveSubmissionArea({
 
       {!examStarted && (
         <FileUploadField
-          label="Subir evidencia (foto del cuaderno, captura, PDF, .cs o .zip)"
+          label="Adjuntar archivo complementario opcional (captura, .cs, .zip o PDF)"
           value={file}
           onChange={setFile}
         />

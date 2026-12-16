@@ -34,8 +34,8 @@ interface WeekSeed {
 const WEEKS: WeekSeed[] = [
   {
     week: 1,
-    phase: "Semanas 1–4 · Razonar en papel",
-    subject: "C# · Papel",
+    phase: "Semanas 1–4 · Razonar y trazar en el aula",
+    subject: "C# · Fundamentos",
     title: "Semana 01 · Variables y estado",
     summary:
       "El estado reúne los valores actuales. Una asignación calcula primero la expresión de la derecha y guarda el resultado en la variable de la izquierda. Una constante conserva su valor.",
@@ -88,12 +88,12 @@ const WEEKS: WeekSeed[] = [
       },
     ],
     extension: "Repite el último cálculo con 75 puntos por nivel.",
-    evidenceNote: "Papel · Guarda una tabla de seguimiento con cada cambio.",
+    evidenceNote: "Aula virtual · Guarda una tabla de seguimiento con cada cambio.",
   },
   {
     week: 2,
-    phase: "Semanas 1–4 · Razonar en papel",
-    subject: "C# · Papel",
+    phase: "Semanas 1–4 · Razonar y trazar en el aula",
+    subject: "C# · Fundamentos",
     title: "Semana 02 · Decisiones y lógica",
     summary:
       "Una comparación produce true o false. El signo = asigna y == comprueba igualdad. Una tabla de verdad permite revisar combinaciones de condiciones.",
@@ -146,12 +146,12 @@ const WEEKS: WeekSeed[] = [
     ],
     extension:
       "Diseña una puerta que acepte llave o permiso, pero exija siempre nivel 2.",
-    evidenceNote: "Papel · Entrega la regla de la puerta y sus pruebas.",
+    evidenceNote: "Aula virtual · Entrega la regla de la puerta y sus pruebas.",
   },
   {
     week: 3,
-    phase: "Semanas 1–4 · Razonar en papel",
-    subject: "C# · Papel",
+    phase: "Semanas 1–4 · Razonar y trazar en el aula",
+    subject: "C# · Fundamentos",
     title: "Semana 03 · Algoritmos y ramas",
     summary:
       "Un algoritmo da pasos precisos para resolver un problema. En un diagrama, un rombo representa una decisión con salidas etiquetadas. El pseudocódigo permite describir la lógica con palabras.",
@@ -203,12 +203,12 @@ const WEEKS: WeekSeed[] = [
       },
     ],
     extension: "Añade una oferta de dos frutas por 7 monedas.",
-    evidenceNote: "Papel · Conserva el diagrama de compra y tres pruebas.",
+    evidenceNote: "Aula virtual · Conserva el diagrama de compra y tres pruebas.",
   },
   {
     week: 4,
-    phase: "Semanas 1–4 · Razonar en papel",
-    subject: "C# · Papel",
+    phase: "Semanas 1–4 · Razonar y trazar en el aula",
+    subject: "C# · Fundamentos",
     title: "Semana 04 · Primera evaluación",
     summary:
       "Una prueba útil indica entrada, salida esperada y motivo. Un contraejemplo es una entrada que demuestra que una regla falla.",
@@ -261,7 +261,7 @@ const WEEKS: WeekSeed[] = [
       },
     ],
     extension: "Inventa un caso que pase una regla incorrecta.",
-    evidenceNote: "Papel · El sábado usa el examen A en lugar de un reto adicional.",
+    evidenceNote: "Aula virtual · El sábado usa el examen A en lugar de un reto adicional.",
     hasExam: "A",
   },
   {
@@ -1055,12 +1055,12 @@ export async function seedCurriculum(options: { reset?: boolean } = {}) {
     .insert(topicsTable)
     .values({
       title: "Sesión 00 · Introducción y evaluación diagnóstica",
-      subject: "C# · Papel",
+      subject: "C# · Fundamentos",
       summary:
         "Introducción a los conceptos iniciales de programación y evaluación diagnóstica («El aventurero y el tesoro»).",
       content: `## Punto de partida\n\nEn esta sesión introductoria revisamos los conceptos iniciales de programación (variables, seguimiento de estado paso a paso y lógica básica) y realizamos la evaluación diagnóstica.\n\n## Estado registrado\nEl diagnóstico inicial queda registrado como superado, sin sumarlo a la nota del bloque. A partir de mañana jueves comienza la Semana 01 del bloque de 12 semanas (clases los miércoles, jueves y sábados).`,
       objectives: [
-        "Comprender cómo funciona el seguimiento de estado en papel",
+        "Comprender cómo funciona el seguimiento de estado paso a paso",
         "Completar la evaluación diagnóstica inicial sin presión de nota",
         "Preparar el cuaderno y el ritmo de trabajo de 3 clases semanales",
       ],
@@ -1132,7 +1132,7 @@ export async function seedCurriculum(options: { reset?: boolean } = {}) {
   const examRows = [
     {
       title: "Examen A · Decisiones",
-      subject: "C# · Papel",
+      subject: "C# · Fundamentos",
       description:
         "Evaluación del cierre de Semanas 1–4. 45 minutos · 20 puntos por pregunta (100 pts en total). Resuelve individualmente y escribe tu razonamiento incluso si dudas de la sintaxis.",
       assignmentType: "examen",

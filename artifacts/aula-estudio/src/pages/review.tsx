@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Inbox, ArrowUpRight, ChevronDown } from "lucide-react";
+import { Inbox, ArrowUpRight, ChevronDown, Download } from "lucide-react";
 import { useListSubmissions, type ListSubmissionsStatus, type SubmissionWithAssignment } from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader, Stagger, ErrorState, EmptyState, SubjectTag, StatusPill, FileLink } from "@/components/kit";
 import { GradeForm } from "@/components/forms";
 import { IntegrityReport, StructuredAnswersView } from "@/components/secure-exam";
+import { exportSubmissionPdf } from "@/lib/pdf-export";
 import { useRole, fmtAgo } from "@/lib/app";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +31,29 @@ function Row({ s }: { s: SubmissionWithAssignment }) {
             <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Respuesta del estudiante</p>
             <StructuredAnswersView answers={s.answers} answerText={s.answerText} isTeacher />
             {s.fileUrl && <FileLink url={s.fileUrl} name={s.fileName} testId={`link-review-file-${s.id}`} />}
-            <Link href={`/evaluaciones/${s.assignmentId}`} data-testid={`link-review-assignment-${s.id}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">Ver evaluación y clave docente <ArrowUpRight className="h-4 w-4" /></Link>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  exportSubmissionPdf(
+                    {
+                      title: s.assignmentTitle,
+                      subject: s.assignmentSubject,
+                      assignmentType: "tarea",
+                      maxScore: s.assignmentMaxScore,
+                      isSecureExam: false,
+                    },
+                    s,
+                    { isTeacher: true },
+                  )
+                }
+              >
+                <Download className="mr-1.5 h-3.5 w-3.5" /> Exportar entrega PDF
+              </Button>
+              <Link href={`/evaluaciones/${s.assignmentId}`} data-testid={`link-review-assignment-${s.id}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">Ver evaluación y clave docente <ArrowUpRight className="h-4 w-4" /></Link>
+            </div>
           </div>
           <GradeForm submissionId={s.id} maxScore={s.assignmentMaxScore} initialScore={s.score} initialFeedback={s.feedback} />
         </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowLeft, Clock, Pencil, Trash2, Target, Lock, Unlock } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Clock, Download, FileCode2, Pencil, Trash2, Target, Lock, Unlock } from "lucide-react";
 import {
   useGetTopic,
   getGetTopicQueryKey,
@@ -8,6 +8,7 @@ import {
   useUpdateTopic,
   useDeleteTopic,
   useListStudyPlanModules,
+  useListAssignments,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +17,7 @@ import { CheckBox, ErrorState, FileLink, SubjectTag, Stagger } from "@/component
 import { TopicFormDialog } from "@/components/forms";
 import { Confirm } from "@/components/confirm";
 import { useRole, useInvalidateAll, fmtDate, getAccessStatus } from "@/lib/app";
+import { exportTopicPdf } from "@/lib/pdf-export";
 import NotFound from "@/pages/not-found";
 
 function renderInlineCode(text: string) {
@@ -114,6 +116,7 @@ export default function TopicDetail() {
   const inv = useInvalidateAll();
   const { data: t, isLoading, isError, error, refetch } = useGetTopic(id, { query: { enabled: !!id, queryKey: getGetTopicQueryKey(id) } });
   const { data: planModules } = useListStudyPlanModules();
+  const { data: allAssignments } = useListAssignments();
   const toggle = useToggleTopicComplete();
   const updateTopic = useUpdateTopic();
   const del = useDeleteTopic();
@@ -159,6 +162,23 @@ export default function TopicDetail() {
     }
   }
 
+  const lockedClassNums = new Set<string>();
+  if (!isTeacher) {
+    classAccessByNum.forEach((v, k) => {
+      if (!v.unlocked) lockedClassNums.add(k);
+    });
+  }
+
+  const linkedAssignments = (allAssignments ?? []).filter(
+    (a) =>
+      a.topicId === t.id &&
+      (isTeacher ||
+        getAccessStatus({
+          isEnabled: a.isEnabled,
+          availableFrom: a.availableFrom,
+        }).unlocked),
+  );
+
   if (!isTeacher && !access.unlocked) {
     return (
       <article className="mx-auto max-w-3xl">
@@ -183,53 +203,80 @@ export default function TopicDetail() {
 
   return (
     <article className="mx-auto max-w-3xl">
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <Link href="/temas" data-testid="link-back-topics" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
           <ArrowLeft className="h-4 w-4" /> Todos los temas
         </Link>
-        {isTeacher && (
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid="button-export-topic-pdf"
+            onClick={() =>
+              exportTopicPdf(t, {
+                includeTeacherKey: false,
+                lockedClassNums: isTeacher ? undefined : lockedClassNums,
+              })
+            }
+          >
+            <Download className="mr-1.5 h-3.5 w-3.5" /> {isTeacher ? "PDF Alumno" : "Exportar PDF"}
+          </Button>
+          {isTeacher && t.teacherKey && (
             <Button
               type="button"
               size="sm"
-              variant={t.isEnabled ? "outline" : "default"}
-              data-testid="button-enable-topic"
-              disabled={updateTopic.isPending}
-              onClick={() =>
-                updateTopic.mutate(
-                  { id, data: { isEnabled: !t.isEnabled } },
-                  {
-                    onSuccess: () => {
-                      inv();
-                      toast({
-                        title: !t.isEnabled ? "Tema habilitado" : "Tema bloqueado",
-                      });
-                    },
-                  },
-                )
-              }
+              variant="outline"
+              data-testid="button-export-topic-guide"
+              onClick={() => exportTopicPdf(t, { includeTeacherKey: true })}
             >
-              {t.isEnabled ? (
-                <>
-                  <Lock className="mr-1.5 h-3.5 w-3.5" /> Bloquear
-                </>
-              ) : (
-                <>
-                  <Unlock className="mr-1.5 h-3.5 w-3.5" /> Habilitar tema
-                </>
-              )}
+              <Download className="mr-1.5 h-3.5 w-3.5" /> PDF Guía Docente
             </Button>
-            <TopicFormDialog topic={t} trigger={<Button data-testid="button-edit-topic" variant="outline" size="sm"><Pencil className="mr-2 h-3.5 w-3.5" /> Editar</Button>} />
-            <Confirm
-              title="¿Eliminar este tema?"
-              text="La lección y su material dejarán de estar disponibles. Esta acción no se puede deshacer."
-              onConfirm={() =>
-                del.mutate({ id }, { onSuccess: () => { inv(); toast({ title: "Tema eliminado" }); navigate("/temas"); } })
-              }
-              trigger={<Button data-testid="button-delete-topic" variant="ghost" size="sm" className="text-destructive"><Trash2 className="mr-2 h-3.5 w-3.5" /> Eliminar</Button>}
-            />
-          </div>
-        )}
+          )}
+          {isTeacher && (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant={t.isEnabled ? "outline" : "default"}
+                data-testid="button-enable-topic"
+                disabled={updateTopic.isPending}
+                onClick={() =>
+                  updateTopic.mutate(
+                    { id, data: { isEnabled: !t.isEnabled } },
+                    {
+                      onSuccess: () => {
+                        inv();
+                        toast({
+                          title: !t.isEnabled ? "Tema habilitado" : "Tema bloqueado",
+                        });
+                      },
+                    },
+                  )
+                }
+              >
+                {t.isEnabled ? (
+                  <>
+                    <Lock className="mr-1.5 h-3.5 w-3.5" /> Bloquear
+                  </>
+                ) : (
+                  <>
+                    <Unlock className="mr-1.5 h-3.5 w-3.5" /> Habilitar tema
+                  </>
+                )}
+              </Button>
+              <TopicFormDialog topic={t} trigger={<Button data-testid="button-edit-topic" variant="outline" size="sm"><Pencil className="mr-2 h-3.5 w-3.5" /> Editar</Button>} />
+              <Confirm
+                title="¿Eliminar este tema?"
+                text="La lección y su material dejarán de estar disponibles. Esta acción no se puede deshacer."
+                onConfirm={() =>
+                  del.mutate({ id }, { onSuccess: () => { inv(); toast({ title: "Tema eliminado" }); navigate("/temas"); } })
+                }
+                trigger={<Button data-testid="button-delete-topic" variant="ghost" size="sm" className="text-destructive"><Trash2 className="mr-2 h-3.5 w-3.5" /> Eliminar</Button>}
+              />
+            </>
+          )}
+        </div>
       </div>
 
       <Stagger>
@@ -282,6 +329,36 @@ export default function TopicDetail() {
           <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Material complementario</p>
           <FileLink url={t.attachmentUrl} name={t.attachmentName} testId="link-topic-attachment" />
         </div>
+      )}
+
+      {linkedAssignments.length > 0 && (
+        <section className="mt-10 space-y-3 rounded-md border border-border bg-card p-5">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
+            Práctica digital en el aula (sin papel)
+          </p>
+          <div className="space-y-2.5">
+            {linkedAssignments.map((a) => (
+              <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-secondary/30 p-3.5">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <FileCode2 className="h-4 w-4 shrink-0 text-accent" />
+                    <span className="truncate">{a.title}</span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {(a.questions?.length ?? 0) > 0
+                      ? `${a.questions.length} ejercicios interactivos · ${a.maxScore} pts`
+                      : `${a.maxScore} pts`}
+                  </p>
+                </div>
+                <Link href={`/evaluaciones/${a.id}`}>
+                  <Button size="sm" data-testid={`button-open-topic-assignment-${a.id}`}>
+                    Resolver ejercicios <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
+                  </Button>
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="mt-12 flex items-center gap-4 rounded-md border border-border bg-card p-5">
