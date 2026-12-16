@@ -31,7 +31,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
 export const useRole = () => useContext(RoleCtx);
 
-/** Invalidate every domain query (prefix keys match parameterised variants). */
+/** Invalidate every domain query (including detail routes like /api/topics/:id and /api/assignments/:id). */
 export function useInvalidateAll() {
   const qc = useQueryClient();
   return () => {
@@ -40,8 +40,19 @@ export function useInvalidateAll() {
     qc.invalidateQueries({ queryKey: getListStudyPlanModulesQueryKey() });
     qc.invalidateQueries({ queryKey: getListAssignmentsQueryKey() });
     qc.invalidateQueries({ queryKey: getListSubmissionsQueryKey() });
-    qc.invalidateQueries({ queryKey: ["/api/topics"] });
-    qc.invalidateQueries({ queryKey: ["/api/assignments"] });
+    qc.invalidateQueries({
+      predicate: (query) => {
+        const first = query.queryKey[0];
+        return (
+          typeof first === "string" &&
+          (first.startsWith("/api/topics") ||
+            first.startsWith("/api/assignments") ||
+            first.startsWith("/api/study-plan") ||
+            first.startsWith("/api/submissions") ||
+            first.startsWith("/api/dashboard"))
+        );
+      },
+    });
   };
 }
 

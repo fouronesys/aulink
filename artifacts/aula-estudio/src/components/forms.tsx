@@ -116,7 +116,7 @@ export function TopicFormDialog({ topic, trigger, onSaved }: { topic?: Topic; tr
 
 export function AssignmentFormDialog({ assignment, trigger, onSaved }: { assignment?: Assignment; trigger: ReactNode; onSaved?: (a: Assignment) => void }) {
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ title: "", subject: "", description: "", assignmentType: "tarea" as AssignmentAssignmentType, topicId: "none", dueDate: "", maxScore: "10" });
+  const [f, setF] = useState({ title: "", subject: "", description: "", assignmentType: "tarea" as AssignmentAssignmentType, topicId: "none", dueDate: "", maxScore: "100" });
   const [file, setFile] = useState<UploadedFile>(null);
   const { data: topics } = useListTopics();
   const create = useCreateAssignment();
@@ -134,7 +134,7 @@ export function AssignmentFormDialog({ assignment, trigger, onSaved }: { assignm
       assignmentType: a?.assignmentType ?? "tarea",
       topicId: a?.topicId ? String(a.topicId) : "none",
       dueDate: toInputDate(a?.dueDate),
-      maxScore: String(a?.maxScore ?? 10),
+      maxScore: String(a?.maxScore ?? 100),
     });
     setFile(a?.attachmentUrl ? { url: a.attachmentUrl, name: a.attachmentName ?? "Adjunto" } : null);
   }, [open, assignment]);
@@ -223,7 +223,12 @@ export function GradeForm({ submissionId, maxScore, initialScore, initialFeedbac
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const n = Number(score);
-    if (score === "" || isNaN(n) || n < 0 || n > maxScore) return void toast({ title: "Puntuación no válida", description: `Debe estar entre 0 y ${maxScore}.` });
+    if (score === "" || isNaN(n) || !Number.isInteger(n) || n < 0 || n > maxScore) {
+      return void toast({
+        title: "Puntuación no válida",
+        description: `Usa un número entero entre 0 y ${maxScore}.`,
+      });
+    }
     grade.mutate(
       { id: submissionId, data: { score: n, feedback: feedback.trim() || null } },
       {
@@ -237,12 +242,12 @@ export function GradeForm({ submissionId, maxScore, initialScore, initialFeedbac
     );
   };
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border border-accent/50 bg-accent/10 p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-md border border-border bg-secondary/40 p-4">
       <div className="flex items-end gap-3">
         <div className="space-y-1.5">
           <Label>Puntuación</Label>
           <div className="flex items-center gap-2">
-            <Input data-testid={`input-score-${submissionId}`} type="number" step="0.1" min={0} max={maxScore} value={score} onChange={(e) => setScore(e.target.value)} className="w-24 font-mono text-lg" />
+            <Input data-testid={`input-score-${submissionId}`} type="number" step="1" min={0} max={maxScore} value={score} onChange={(e) => setScore(e.target.value)} className="w-24 bg-card font-mono text-lg" />
             <span className="font-mono text-muted-foreground">/ {maxScore}</span>
           </div>
         </div>

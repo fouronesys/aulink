@@ -125,14 +125,14 @@ export default function AssignmentDetail() {
           </Stagger>
           <Stagger i={1}>
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border bg-card p-4">
-                <p className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" /> Fecha límite</p>
-                <p className="mt-1 font-display text-xl">{a.dueDate ? fmtDate(a.dueDate) : "Sin fecha"}</p>
-                <p className="text-xs text-accent-foreground/80">{dueLabel(a.dueDate)}</p>
+              <div className="rounded-md border border-border bg-card p-4">
+                <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" /> Fecha límite</p>
+                <p className="mt-1.5 font-display text-lg font-bold">{a.dueDate ? fmtDate(a.dueDate) : "Sin fecha"}</p>
+                <p className="mt-0.5 font-mono text-[11px] font-medium text-accent">{dueLabel(a.dueDate)}</p>
               </div>
-              <div className="rounded-2xl border bg-card p-4">
-                <p className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground"><Award className="h-3.5 w-3.5" /> Puntuación máxima</p>
-                <p className="mt-1 font-display text-xl">{a.maxScore} puntos</p>
+              <div className="rounded-md border border-border bg-card p-4">
+                <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"><Award className="h-3.5 w-3.5" /> Puntuación máxima</p>
+                <p className="mt-1.5 font-mono text-xl font-semibold tabular-nums">{a.maxScore} pts</p>
               </div>
             </div>
           </Stagger>

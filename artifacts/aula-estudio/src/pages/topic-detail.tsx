@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { ArrowLeft, Clock, Pencil, Trash2, Target } from "lucide-react";
 import { useGetTopic, getGetTopicQueryKey, useToggleTopicComplete, useDeleteTopic } from "@workspace/api-client-react";
@@ -10,6 +11,58 @@ import { Confirm } from "@/components/confirm";
 import { useRole, useInvalidateAll, fmtDate } from "@/lib/app";
 import NotFound from "@/pages/not-found";
 
+function renderInlineCode(text: string) {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, idx) =>
+    part.startsWith("`") && part.endsWith("`") ? (
+      <code
+        key={idx}
+        className="rounded-sm border border-border bg-secondary px-1.5 py-0.5 font-mono text-[0.88em] text-foreground"
+      >
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      part
+    ),
+  );
+}
+
+function renderLessonBlocks(content: string) {
+  const blocks = content.split(/\n\s*\n/).filter(Boolean);
+  return blocks.map((block, i) => {
+    const trimmed = block.trim();
+    const nl = trimmed.indexOf("\n");
+    const firstLine = nl === -1 ? trimmed : trimmed.slice(0, nl);
+    const rest = nl === -1 ? "" : trimmed.slice(nl + 1).trim();
+
+    if (firstLine.startsWith("### ")) {
+      return (
+        <div key={i}>
+          <h3 className="mt-6 mb-2 font-display text-lg font-bold text-foreground">
+            {renderInlineCode(firstLine.slice(4))}
+          </h3>
+          {rest && <p className="whitespace-pre-line">{renderInlineCode(rest)}</p>}
+        </div>
+      );
+    }
+    if (firstLine.startsWith("## ")) {
+      return (
+        <div key={i}>
+          <h2 className="mt-8 mb-3 border-b border-border pb-2 font-display text-2xl font-bold text-foreground">
+            {renderInlineCode(firstLine.slice(3))}
+          </h2>
+          {rest && <p className="whitespace-pre-line">{renderInlineCode(rest)}</p>}
+        </div>
+      );
+    }
+    return (
+      <p key={i} className="whitespace-pre-line">
+        {renderInlineCode(trimmed)}
+      </p>
+    );
+  });
+}
+
 export default function TopicDetail() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
@@ -20,6 +73,7 @@ export default function TopicDetail() {
   const { data: t, isLoading, isError, error, refetch } = useGetTopic(id, { query: { enabled: !!id, queryKey: getGetTopicQueryKey(id) } });
   const toggle = useToggleTopicComplete();
   const del = useDeleteTopic();
+  const [optimisticDone, setOptimisticDone] = useState<boolean | null>(null);
 
   if (!id) return <NotFound />;
   if (isError) {
@@ -86,7 +140,7 @@ export default function TopicDetail() {
 
       <Stagger i={2}>
         <div className="lesson-body mt-8 text-[15px] leading-[1.8] text-foreground/90" data-testid="text-topic-content">
-          {paragraphs.length ? paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>) : <p className="text-muted-foreground italic">Esta lección aún no tiene contenido escrito.</p>}
+          {paragraphs.length ? renderLessonBlocks(t.content) : <p className="text-muted-foreground italic">Esta lección aún no tiene contenido escrito.</p>}
         </div>
       </Stagger>
 
@@ -97,22 +151,43 @@ export default function TopicDetail() {
         </div>
       )}
 
-      <div className="mt-14 flex items-center gap-4 rounded-2xl border bg-card p-6">
+      <div className="mt-12 flex items-center gap-4 rounded-md border border-border bg-card p-5">
         <CheckBox
           size="lg"
           testId="button-toggle-topic"
-          checked={t.isCompletedByStudent}
-          disabled={toggle.isPending || isTeacher}
-          onClick={() =>
-            toggle.mutate({ id }, {
-              onSuccess: (r) => { inv(); toast({ title: r.isCompletedByStudent ? "Tema dominado" : "Marcado como pendiente" }); },
-            })
-          }
+          checked={optimisticDone ?? t.isCompletedByStudent}
+          disabled={toggle.isPending}
+          onClick={() => {
+            const next = !(optimisticDone ?? t.isCompletedByStudent);
+            setOptimisticDone(next);
+            toggle.mutate(
+              { id },
+              {
+                onSuccess: (r) => {
+                  inv();
+                  toast({
+                    title: r.isCompletedByStudent ? "Tema completado" : "Marcado como pendiente",
+                  });
+                },
+                onError: () => {
+                  setOptimisticDone(null);
+                  toast({ title: "No se pudo actualizar el estado", variant: "destructive" });
+                },
+                onSettled: () => setOptimisticDone(null),
+              },
+            );
+          }}
         />
         <div>
-          <p className="font-display text-xl">{t.isCompletedByStudent ? "Lección completada" : "¿Terminaste la lectura?"}</p>
+          <p className="font-display text-lg font-bold">
+            {(optimisticDone ?? t.isCompletedByStudent) ? "Lección completada" : "¿Terminaste este tema?"}
+          </p>
           <p className="text-sm text-muted-foreground">
-            {isTeacher ? (t.isCompletedByStudent ? "Tu estudiante ya marcó este tema como completado." : "Tu estudiante aún no ha completado este tema.") : "Márcala para que cuente en tu progreso."}
+            {isTeacher
+              ? (optimisticDone ?? t.isCompletedByStudent)
+                ? "Completado. Puedes desmarcarlo manualmente si necesitas repetirlo."
+                : "Aún pendiente. Puedes marcarlo manualmente o esperar a que tu alumno lo complete."
+              : "Marca la casilla para registrar este tema en tu progreso."}
           </p>
         </div>
       </div>
