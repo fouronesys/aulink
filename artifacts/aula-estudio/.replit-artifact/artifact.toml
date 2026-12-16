@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Aula Estudio"
+description = "Plataforma estudiantil integral para profesores y alumnos. Permite al profesor redactar temas, diseñar un plan de estudio, publicar evaluaciones y calificar entregas, mientras el estudiante consulta el temario, sigue su plan de estudio, sube sus asignaciones y revisa sus calificaciones y retroalimentación."
+version = "1.0.0"
+id = "artifacts/aula-estudio"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24824
+
+[services.development]
+run = "pnpm --filter @workspace/aula-estudio run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/aula-estudio", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/aula-estudio/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24824"
+BASE_PATH = "/"

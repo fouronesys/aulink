@@ -1,0 +1,1519 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Aula Estudio API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: Auth
+    description: Browser and mobile authentication endpoints.
+  - name: Storage
+    description: Object storage upload and serving endpoints.
+  - name: Dashboard
+    description: Overview metrics and activity feed.
+  - name: Topics
+    description: Study topics and written lessons.
+  - name: StudyPlan
+    description: Structured study plan modules and milestones.
+  - name: Assignments
+    description: Evaluations, assignments, student submissions, and grading.
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: "#/components/parameters/AuthorizationSessionHeader"
+        - $ref: "#/components/parameters/SessionCookie"
+      responses:
+        "200":
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUserEnvelope"
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          description: Relative path to redirect to after login (must start with `/`). Defaults to `/`.
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to the OIDC authorization endpoint.
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+      responses:
+        "302":
+          description: Redirect to the `returnTo` path on success (defaults to `/`) or `/api/login` on failure.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: "#/components/parameters/AuthorizationSessionHeader"
+        - $ref: "#/components/parameters/SessionCookie"
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+            default: /
+      responses:
+        "302":
+          description: Redirect to the OIDC provider logout URL with a post-logout redirect back to the validated `returnTo` path.
+  /mobile-auth/token-exchange:
+    post:
+      tags: [Auth]
+      operationId: exchangeMobileAuthorizationCode
+      summary: Exchange a mobile OIDC code for a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MobileTokenExchangeRequest"
+      responses:
+        "200":
+          description: Session created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileTokenExchangeSuccess"
+        "400":
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Token did not contain usable claims.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Token exchange failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /mobile-auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutMobileSession
+      summary: Delete a mobile session token
+      parameters:
+        - $ref: "#/components/parameters/AuthorizationSessionHeader"
+      responses:
+        "200":
+          description: Logout processed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogoutSuccess"
+
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      description: Returns a presigned GCS URL for direct upload.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "400":
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Unauthorized.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /storage/public-objects/{filePath}:
+    get:
+      tags: [Storage]
+      operationId: getPublicObject
+      summary: Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content streamed with correct Content-Type.
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: File not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to serve public object.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an object entity from PRIVATE_OBJECT_DIR
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content streamed with correct Content-Type.
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to serve object.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /dashboard/summary:
+    get:
+      tags: [Dashboard]
+      operationId: getDashboardSummary
+      summary: Get dashboard overview metrics, upcoming assignments, pending reviews, and recent activity
+      responses:
+        "200":
+          description: Dashboard summary payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /topics:
+    get:
+      tags: [Topics]
+      operationId: listTopics
+      summary: List all study topics
+      parameters:
+        - name: subject
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Topic"
+    post:
+      tags: [Topics]
+      operationId: createTopic
+      summary: Create a new study topic / lesson
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TopicInput"
+      responses:
+        "201":
+          description: Topic created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /topics/{id}:
+    get:
+      tags: [Topics]
+      operationId: getTopic
+      summary: Get a single study topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Topic detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+        "404":
+          description: Topic not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    patch:
+      tags: [Topics]
+      operationId: updateTopic
+      summary: Update a study topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TopicUpdate"
+      responses:
+        "200":
+          description: Topic updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+        "404":
+          description: Topic not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [Topics]
+      operationId: deleteTopic
+      summary: Delete a study topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Topic deleted
+        "404":
+          description: Topic not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /topics/{id}/toggle-complete:
+    patch:
+      tags: [Topics]
+      operationId: toggleTopicComplete
+      summary: Toggle whether the student has completed studying this topic
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Topic"
+        "404":
+          description: Topic not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /study-plan:
+    get:
+      tags: [StudyPlan]
+      operationId: listStudyPlanModules
+      summary: List all study plan modules with their ordered items
+      responses:
+        "200":
+          description: Study plan modules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudyPlanModule"
+
+  /study-plan/modules:
+    post:
+      tags: [StudyPlan]
+      operationId: createStudyPlanModule
+      summary: Create a study plan module (week or unit)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyPlanModuleInput"
+      responses:
+        "201":
+          description: Module created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyPlanModule"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /study-plan/modules/{id}:
+    patch:
+      tags: [StudyPlan]
+      operationId: updateStudyPlanModule
+      summary: Update a study plan module
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyPlanModuleUpdate"
+      responses:
+        "200":
+          description: Module updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyPlanModule"
+        "404":
+          description: Module not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [StudyPlan]
+      operationId: deleteStudyPlanModule
+      summary: Delete a study plan module and its items
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Module deleted
+        "404":
+          description: Module not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /study-plan/modules/{moduleId}/items:
+    post:
+      tags: [StudyPlan]
+      operationId: createStudyPlanItem
+      summary: Add an item to a study plan module
+      parameters:
+        - name: moduleId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyPlanItemInput"
+      responses:
+        "201":
+          description: Item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyPlanItem"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /study-plan/items/{id}:
+    patch:
+      tags: [StudyPlan]
+      operationId: updateStudyPlanItem
+      summary: Update a study plan item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyPlanItemUpdate"
+      responses:
+        "200":
+          description: Item updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyPlanItem"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [StudyPlan]
+      operationId: deleteStudyPlanItem
+      summary: Delete a study plan item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Item deleted
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /study-plan/items/{id}/toggle:
+    patch:
+      tags: [StudyPlan]
+      operationId: toggleStudyPlanItem
+      summary: Toggle completion state of a study plan item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Item toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyPlanItem"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /assignments:
+    get:
+      tags: [Assignments]
+      operationId: listAssignments
+      summary: List all evaluations and assignments
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pendiente, entregada, calificada]
+        - name: subject
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: assignmentType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [tarea, examen, practica, proyecto]
+      responses:
+        "200":
+          description: List of assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assignment"
+    post:
+      tags: [Assignments]
+      operationId: createAssignment
+      summary: Create a new evaluation or assignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentInput"
+      responses:
+        "201":
+          description: Assignment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /assignments/{id}:
+    get:
+      tags: [Assignments]
+      operationId: getAssignment
+      summary: Get an assignment with its submissions history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assignment detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentDetail"
+        "404":
+          description: Assignment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    patch:
+      tags: [Assignments]
+      operationId: updateAssignment
+      summary: Update an assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentUpdate"
+      responses:
+        "200":
+          description: Assignment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+        "404":
+          description: Assignment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      tags: [Assignments]
+      operationId: deleteAssignment
+      summary: Delete an assignment and its submissions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Assignment deleted
+        "404":
+          description: Assignment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /assignments/{id}/submissions:
+    post:
+      tags: [Assignments]
+      operationId: createSubmission
+      summary: Submit a completed assignment (text and/or uploaded file)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmissionInput"
+      responses:
+        "201":
+          description: Submission created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Submission"
+        "400":
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Assignment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /submissions:
+    get:
+      tags: [Assignments]
+      operationId: listSubmissions
+      summary: List all student submissions for teacher evaluation
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [entregada, calificada]
+      responses:
+        "200":
+          description: List of submissions with assignment info
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubmissionWithAssignment"
+
+  /submissions/{id}/grade:
+    patch:
+      tags: [Assignments]
+      operationId: gradeSubmission
+      summary: Grade a student submission and provide feedback
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GradeSubmissionInput"
+      responses:
+        "200":
+          description: Graded submission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Submission"
+        "400":
+          description: Invalid grade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Submission not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+components:
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: Opaque session token — `Bearer <sid>`.
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie.
+      schema:
+        type: string
+
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, "null"]
+          format: email
+        firstName:
+          type: [string, "null"]
+        lastName:
+          type: [string, "null"]
+        profileImageUrl:
+          type: [string, "null"]
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri, state]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        code_verifier:
+          type: string
+          minLength: 1
+        redirect_uri:
+          type: string
+          minLength: 1
+          format: uri
+        state:
+          type: string
+          minLength: 1
+        nonce:
+          type: string
+          minLength: 1
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    LogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          const: true
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        size:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          minLength: 1
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+        metadata:
+          $ref: "#/components/schemas/UploadUrlRequest"
+
+    Topic:
+      type: object
+      required:
+        - id
+        - title
+        - subject
+        - summary
+        - content
+        - objectives
+        - readingTimeMinutes
+        - attachmentUrl
+        - attachmentName
+        - isCompletedByStudent
+        - orderIndex
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        subject:
+          type: string
+        summary:
+          type: string
+        content:
+          type: string
+        objectives:
+          type: array
+          items:
+            type: string
+        readingTimeMinutes:
+          type: integer
+        attachmentUrl:
+          type: [string, "null"]
+        attachmentName:
+          type: [string, "null"]
+        isCompletedByStudent:
+          type: boolean
+        orderIndex:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TopicInput:
+      type: object
+      required: [title, subject, summary, content]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        subject:
+          type: string
+          minLength: 1
+        summary:
+          type: string
+        content:
+          type: string
+        objectives:
+          type: array
+          items:
+            type: string
+        readingTimeMinutes:
+          type: integer
+          minimum: 1
+        attachmentUrl:
+          type: [string, "null"]
+        attachmentName:
+          type: [string, "null"]
+        orderIndex:
+          type: integer
+
+    TopicUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        subject:
+          type: string
+          minLength: 1
+        summary:
+          type: string
+        content:
+          type: string
+        objectives:
+          type: array
+          items:
+            type: string
+        readingTimeMinutes:
+          type: integer
+          minimum: 1
+        attachmentUrl:
+          type: [string, "null"]
+        attachmentName:
+          type: [string, "null"]
+        isCompletedByStudent:
+          type: boolean
+        orderIndex:
+          type: integer
+
+    StudyPlanItem:
+      type: object
+      required:
+        - id
+        - moduleId
+        - title
+        - itemType
+        - topicId
+        - assignmentId
+        - notes
+        - targetDate
+        - isCompleted
+        - orderIndex
+      properties:
+        id:
+          type: integer
+        moduleId:
+          type: integer
+        title:
+          type: string
+        itemType:
+          type: string
+          enum: [topic, assignment, reading, practice]
+        topicId:
+          type: [integer, "null"]
+        assignmentId:
+          type: [integer, "null"]
+        notes:
+          type: [string, "null"]
+        targetDate:
+          type: [string, "null"]
+        isCompleted:
+          type: boolean
+        orderIndex:
+          type: integer
+
+    StudyPlanModule:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - startDate
+        - endDate
+        - orderIndex
+        - items
+        - createdAt
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        startDate:
+          type: [string, "null"]
+        endDate:
+          type: [string, "null"]
+        orderIndex:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudyPlanItem"
+        createdAt:
+          type: string
+          format: date-time
+
+    StudyPlanModuleInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        startDate:
+          type: [string, "null"]
+        endDate:
+          type: [string, "null"]
+        orderIndex:
+          type: integer
+
+    StudyPlanModuleUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        startDate:
+          type: [string, "null"]
+        endDate:
+          type: [string, "null"]
+        orderIndex:
+          type: integer
+
+    StudyPlanItemInput:
+      type: object
+      required: [title, itemType]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        itemType:
+          type: string
+          enum: [topic, assignment, reading, practice]
+        topicId:
+          type: [integer, "null"]
+        assignmentId:
+          type: [integer, "null"]
+        notes:
+          type: [string, "null"]
+        targetDate:
+          type: [string, "null"]
+        orderIndex:
+          type: integer
+
+    StudyPlanItemUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        itemType:
+          type: string
+          enum: [topic, assignment, reading, practice]
+        topicId:
+          type: [integer, "null"]
+        assignmentId:
+          type: [integer, "null"]
+        notes:
+          type: [string, "null"]
+        targetDate:
+          type: [string, "null"]
+        isCompleted:
+          type: boolean
+        orderIndex:
+          type: integer
+
+    Submission:
+      type: object
+      required:
+        - id
+        - assignmentId
+        - studentName
+        - answerText
+        - fileUrl
+        - fileName
+        - fileContentType
+        - score
+        - feedback
+        - status
+        - submittedAt
+        - gradedAt
+      properties:
+        id:
+          type: integer
+        assignmentId:
+          type: integer
+        studentName:
+          type: string
+        answerText:
+          type: string
+        fileUrl:
+          type: [string, "null"]
+        fileName:
+          type: [string, "null"]
+        fileContentType:
+          type: [string, "null"]
+        score:
+          type: [integer, "null"]
+        feedback:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [entregada, calificada]
+        submittedAt:
+          type: string
+          format: date-time
+        gradedAt:
+          type: [string, "null"]
+          format: date-time
+
+    SubmissionWithAssignment:
+      type: object
+      required:
+        - id
+        - assignmentId
+        - assignmentTitle
+        - assignmentSubject
+        - assignmentMaxScore
+        - studentName
+        - answerText
+        - fileUrl
+        - fileName
+        - fileContentType
+        - score
+        - feedback
+        - status
+        - submittedAt
+        - gradedAt
+      properties:
+        id:
+          type: integer
+        assignmentId:
+          type: integer
+        assignmentTitle:
+          type: string
+        assignmentSubject:
+          type: string
+        assignmentMaxScore:
+          type: integer
+        studentName:
+          type: string
+        answerText:
+          type: string
+        fileUrl:
+          type: [string, "null"]
+        fileName:
+          type: [string, "null"]
+        fileContentType:
+          type: [string, "null"]
+        score:
+          type: [integer, "null"]
+        feedback:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [entregada, calificada]
+        submittedAt:
+          type: string
+          format: date-time
+        gradedAt:
+          type: [string, "null"]
+          format: date-time
+
+    Assignment:
+      type: object
+      required:
+        - id
+        - title
+        - subject
+        - description
+        - assignmentType
+        - topicId
+        - dueDate
+        - maxScore
+        - attachmentUrl
+        - attachmentName
+        - status
+        - latestSubmission
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        subject:
+          type: string
+        description:
+          type: string
+        assignmentType:
+          type: string
+          enum: [tarea, examen, practica, proyecto]
+        topicId:
+          type: [integer, "null"]
+        dueDate:
+          type: [string, "null"]
+        maxScore:
+          type: integer
+        attachmentUrl:
+          type: [string, "null"]
+        attachmentName:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [pendiente, entregada, calificada]
+        latestSubmission:
+          oneOf:
+            - $ref: "#/components/schemas/Submission"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AssignmentDetail:
+      type: object
+      required:
+        - assignment
+        - topicTitle
+        - submissions
+      properties:
+        assignment:
+          $ref: "#/components/schemas/Assignment"
+        topicTitle:
+          type: [string, "null"]
+        submissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Submission"
+
+    AssignmentInput:
+      type: object
+      required: [title, subject, description, assignmentType]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        subject:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        assignmentType:
+          type: string
+          enum: [tarea, examen, practica, proyecto]
+        topicId:
+          type: [integer, "null"]
+        dueDate:
+          type: [string, "null"]
+        maxScore:
+          type: integer
+          minimum: 1
+        attachmentUrl:
+          type: [string, "null"]
+        attachmentName:
+          type: [string, "null"]
+
+    AssignmentUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        subject:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        assignmentType:
+          type: string
+          enum: [tarea, examen, practica, proyecto]
+        topicId:
+          type: [integer, "null"]
+        dueDate:
+          type: [string, "null"]
+        maxScore:
+          type: integer
+          minimum: 1
+        attachmentUrl:
+          type: [string, "null"]
+        attachmentName:
+          type: [string, "null"]
+
+    SubmissionInput:
+      type: object
+      required: [studentName, answerText]
+      properties:
+        studentName:
+          type: string
+          minLength: 1
+        answerText:
+          type: string
+        fileUrl:
+          type: [string, "null"]
+        fileName:
+          type: [string, "null"]
+        fileContentType:
+          type: [string, "null"]
+
+    GradeSubmissionInput:
+      type: object
+      required: [score]
+      properties:
+        score:
+          type: integer
+          minimum: 0
+        feedback:
+          type: [string, "null"]
+
+    ActivityItem:
+      type: object
+      required: [id, kind, title, subtitle, timestamp, linkPath]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [topic, assignment, submission, grade, study_plan]
+        title:
+          type: string
+        subtitle:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        linkPath:
+          type: string
+
+    DashboardSummary:
+      type: object
+      required:
+        - totalTopics
+        - completedTopics
+        - totalAssignments
+        - pendingAssignments
+        - submittedAssignments
+        - gradedAssignments
+        - averageScore
+        - studyPlanProgress
+        - totalPlanItems
+        - completedPlanItems
+        - upcomingAssignments
+        - pendingReviewSubmissions
+        - recentActivity
+      properties:
+        totalTopics:
+          type: integer
+        completedTopics:
+          type: integer
+        totalAssignments:
+          type: integer
+        pendingAssignments:
+          type: integer
+        submittedAssignments:
+          type: integer
+        gradedAssignments:
+          type: integer
+        averageScore:
+          type: [number, "null"]
+        studyPlanProgress:
+          type: number
+        totalPlanItems:
+          type: integer
+        completedPlanItems:
+          type: integer
+        upcomingAssignments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assignment"
+        pendingReviewSubmissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubmissionWithAssignment"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
