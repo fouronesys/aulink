@@ -78,6 +78,8 @@ export interface Topic {
   attachmentUrl: string | null;
   /** @nullable */
   attachmentName: string | null;
+  /** @nullable */
+  teacherKey: string | null;
   isCompletedByStudent: boolean;
   orderIndex: number;
   createdAt: string;
@@ -98,6 +100,8 @@ export interface TopicInput {
   attachmentUrl?: string | null;
   /** @nullable */
   attachmentName?: string | null;
+  /** @nullable */
+  teacherKey?: string | null;
   orderIndex?: number;
 }
 
@@ -115,6 +119,8 @@ export interface TopicUpdate {
   attachmentUrl?: string | null;
   /** @nullable */
   attachmentName?: string | null;
+  /** @nullable */
+  teacherKey?: string | null;
   isCompletedByStudent?: boolean;
   orderIndex?: number;
 }
@@ -232,6 +238,48 @@ export interface StudyPlanItemUpdate {
   orderIndex?: number;
 }
 
+export type AssignmentQuestionInputType = typeof AssignmentQuestionInputType[keyof typeof AssignmentQuestionInputType];
+
+
+export const AssignmentQuestionInputType = {
+  text: 'text',
+  code: 'code',
+} as const;
+
+export interface AssignmentQuestion {
+  id: string;
+  title: string;
+  prompt: string;
+  /** @minimum 0 */
+  points: number;
+  inputType: AssignmentQuestionInputType;
+  /** @nullable */
+  teacherKey?: string | null;
+}
+
+export interface SubmissionAnswer {
+  questionId: string;
+  answer: string;
+}
+
+export type SecurityEventType = typeof SecurityEventType[keyof typeof SecurityEventType];
+
+
+export const SecurityEventType = {
+  tab_switch: 'tab_switch',
+  window_blur: 'window_blur',
+  fullscreen_exit: 'fullscreen_exit',
+  copy_blocked: 'copy_blocked',
+  paste_blocked: 'paste_blocked',
+  context_menu_blocked: 'context_menu_blocked',
+} as const;
+
+export interface SecurityEvent {
+  type: SecurityEventType;
+  timestamp: string;
+  detail?: string;
+}
+
 export type SubmissionStatus = typeof SubmissionStatus[keyof typeof SubmissionStatus];
 
 
@@ -245,12 +293,22 @@ export interface Submission {
   assignmentId: number;
   studentName: string;
   answerText: string;
+  answers: SubmissionAnswer[];
   /** @nullable */
   fileUrl: string | null;
   /** @nullable */
   fileName: string | null;
   /** @nullable */
   fileContentType: string | null;
+  /** @nullable */
+  startedAt: string | null;
+  /** @nullable */
+  durationSeconds: number | null;
+  autoSubmitted: boolean;
+  tabSwitchCount: number;
+  fullscreenExitCount: number;
+  copyAttemptCount: number;
+  securityLog: SecurityEvent[];
   /** @nullable */
   score: number | null;
   /** @nullable */
@@ -277,12 +335,22 @@ export interface SubmissionWithAssignment {
   assignmentMaxScore: number;
   studentName: string;
   answerText: string;
+  answers: SubmissionAnswer[];
   /** @nullable */
   fileUrl: string | null;
   /** @nullable */
   fileName: string | null;
   /** @nullable */
   fileContentType: string | null;
+  /** @nullable */
+  startedAt: string | null;
+  /** @nullable */
+  durationSeconds: number | null;
+  autoSubmitted: boolean;
+  tabSwitchCount: number;
+  fullscreenExitCount: number;
+  copyAttemptCount: number;
+  securityLog: SecurityEvent[];
   /** @nullable */
   score: number | null;
   /** @nullable */
@@ -327,6 +395,16 @@ export interface Assignment {
   attachmentUrl: string | null;
   /** @nullable */
   attachmentName: string | null;
+  questions: AssignmentQuestion[];
+  /** @nullable */
+  timeLimitMinutes: number | null;
+  isSecureExam: boolean;
+  blockCopyPaste: boolean;
+  requireFullscreen: boolean;
+  /** @nullable */
+  maxAttempts: number | null;
+  /** @nullable */
+  teacherNotes: string | null;
   status: AssignmentStatus;
   latestSubmission: Submission | null;
   createdAt: string;
@@ -367,6 +445,22 @@ export interface AssignmentInput {
   attachmentUrl?: string | null;
   /** @nullable */
   attachmentName?: string | null;
+  questions?: AssignmentQuestion[];
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  timeLimitMinutes?: number | null;
+  isSecureExam?: boolean;
+  blockCopyPaste?: boolean;
+  requireFullscreen?: boolean;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  maxAttempts?: number | null;
+  /** @nullable */
+  teacherNotes?: string | null;
 }
 
 export type AssignmentUpdateAssignmentType = typeof AssignmentUpdateAssignmentType[keyof typeof AssignmentUpdateAssignmentType];
@@ -396,18 +490,50 @@ export interface AssignmentUpdate {
   attachmentUrl?: string | null;
   /** @nullable */
   attachmentName?: string | null;
+  questions?: AssignmentQuestion[];
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  timeLimitMinutes?: number | null;
+  isSecureExam?: boolean;
+  blockCopyPaste?: boolean;
+  requireFullscreen?: boolean;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  maxAttempts?: number | null;
+  /** @nullable */
+  teacherNotes?: string | null;
 }
 
 export interface SubmissionInput {
   /** @minLength 1 */
   studentName: string;
   answerText: string;
+  answers?: SubmissionAnswer[];
   /** @nullable */
   fileUrl?: string | null;
   /** @nullable */
   fileName?: string | null;
   /** @nullable */
   fileContentType?: string | null;
+  /** @nullable */
+  startedAt?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  durationSeconds?: number | null;
+  autoSubmitted?: boolean;
+  /** @minimum 0 */
+  tabSwitchCount?: number;
+  /** @minimum 0 */
+  fullscreenExitCount?: number;
+  /** @minimum 0 */
+  copyAttemptCount?: number;
+  securityLog?: SecurityEvent[];
 }
 
 export interface GradeSubmissionInput {

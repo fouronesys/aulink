@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Plus, ClipboardList, Paperclip } from "lucide-react";
+import { Plus, ClipboardList, Paperclip, ShieldCheck, Clock } from "lucide-react";
 import { useListAssignments, type ListAssignmentsParams, type ListAssignmentsStatus, type ListAssignmentsAssignmentType } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,11 +69,22 @@ export default function Assignments() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-xl group-hover:text-primary">{a.title}</h3>
+                    {a.isSecureExam && (
+                      <span className="inline-flex items-center gap-1 rounded-sm border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                        <ShieldCheck className="h-3 w-3" />
+                        {a.timeLimitMinutes ? `${a.timeLimitMinutes} min` : "Seguro"}
+                      </span>
+                    )}
                     {a.attachmentUrl && <Paperclip className="h-4 w-4 text-muted-foreground" />}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <SubjectTag subject={a.subject} />
                     <span>{a.dueDate ? `${fmtDate(a.dueDate)} · ${dueLabel(a.dueDate)}` : "Sin fecha límite"}</span>
+                    {(a.questions?.length ?? 0) > 0 && (
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                        <Clock className="h-3 w-3" /> {a.questions.length} ejercicios
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-4 md:justify-end">

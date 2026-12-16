@@ -20,6 +20,8 @@ export interface TopicUpdate {
   attachmentUrl?: string | null;
   /** @nullable */
   attachmentName?: string | null;
+  /** @nullable */
+  teacherKey?: string | null;
   isCompletedByStudent?: boolean;
   orderIndex?: number;
 }

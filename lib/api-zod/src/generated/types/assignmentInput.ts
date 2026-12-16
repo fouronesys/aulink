@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AssignmentInputAssignmentType } from './assignmentInputAssignmentType';
+import type { AssignmentQuestion } from './assignmentQuestion';
 
 export interface AssignmentInput {
   /** @minLength 1 */
@@ -24,4 +25,20 @@ export interface AssignmentInput {
   attachmentUrl?: string | null;
   /** @nullable */
   attachmentName?: string | null;
+  questions?: AssignmentQuestion[];
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  timeLimitMinutes?: number | null;
+  isSecureExam?: boolean;
+  blockCopyPaste?: boolean;
+  requireFullscreen?: boolean;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  maxAttempts?: number | null;
+  /** @nullable */
+  teacherNotes?: string | null;
 }

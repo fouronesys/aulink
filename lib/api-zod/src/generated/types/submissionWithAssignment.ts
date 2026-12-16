@@ -5,6 +5,8 @@
  * Aula Estudio API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SecurityEvent } from './securityEvent';
+import type { SubmissionAnswer } from './submissionAnswer';
 import type { SubmissionWithAssignmentStatus } from './submissionWithAssignmentStatus';
 
 export interface SubmissionWithAssignment {
@@ -15,12 +17,22 @@ export interface SubmissionWithAssignment {
   assignmentMaxScore: number;
   studentName: string;
   answerText: string;
+  answers: SubmissionAnswer[];
   /** @nullable */
   fileUrl: string | null;
   /** @nullable */
   fileName: string | null;
   /** @nullable */
   fileContentType: string | null;
+  /** @nullable */
+  startedAt: Date | null;
+  /** @nullable */
+  durationSeconds: number | null;
+  autoSubmitted: boolean;
+  tabSwitchCount: number;
+  fullscreenExitCount: number;
+  copyAttemptCount: number;
+  securityLog: SecurityEvent[];
   /** @nullable */
   score: number | null;
   /** @nullable */

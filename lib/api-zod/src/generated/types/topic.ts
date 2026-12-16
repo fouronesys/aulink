@@ -18,6 +18,8 @@ export interface Topic {
   attachmentUrl: string | null;
   /** @nullable */
   attachmentName: string | null;
+  /** @nullable */
+  teacherKey: string | null;
   isCompletedByStudent: boolean;
   orderIndex: number;
   createdAt: Date;

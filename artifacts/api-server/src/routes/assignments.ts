@@ -125,6 +125,13 @@ router.post("/assignments", async (req, res): Promise<void> => {
       maxScore: parsed.data.maxScore ?? 100,
       attachmentUrl: parsed.data.attachmentUrl ?? null,
       attachmentName: parsed.data.attachmentName ?? null,
+      questions: parsed.data.questions ?? [],
+      timeLimitMinutes: parsed.data.timeLimitMinutes ?? null,
+      isSecureExam: parsed.data.isSecureExam ?? false,
+      blockCopyPaste: parsed.data.blockCopyPaste ?? false,
+      requireFullscreen: parsed.data.requireFullscreen ?? false,
+      maxAttempts: parsed.data.maxAttempts ?? null,
+      teacherNotes: parsed.data.teacherNotes ?? null,
     })
     .returning();
 
@@ -257,15 +264,37 @@ router.post(
       return;
     }
 
+    if (assignment.maxAttempts != null) {
+      const existingSubs = await db
+        .select({ id: submissionsTable.id })
+        .from(submissionsTable)
+        .where(eq(submissionsTable.assignmentId, assignment.id));
+      if (existingSubs.length >= assignment.maxAttempts) {
+        res.status(409).json({
+          error:
+            "Ya alcanzaste el límite de intentos permitido para esta evaluación.",
+        });
+        return;
+      }
+    }
+
     const [created] = await db
       .insert(submissionsTable)
       .values({
         assignmentId: assignment.id,
         studentName: parsed.data.studentName,
         answerText: parsed.data.answerText,
+        answers: parsed.data.answers ?? [],
         fileUrl: parsed.data.fileUrl ?? null,
         fileName: parsed.data.fileName ?? null,
         fileContentType: parsed.data.fileContentType ?? null,
+        startedAt: parsed.data.startedAt ?? null,
+        durationSeconds: parsed.data.durationSeconds ?? null,
+        autoSubmitted: parsed.data.autoSubmitted ?? false,
+        tabSwitchCount: parsed.data.tabSwitchCount ?? 0,
+        fullscreenExitCount: parsed.data.fullscreenExitCount ?? 0,
+        copyAttemptCount: parsed.data.copyAttemptCount ?? 0,
+        securityLog: parsed.data.securityLog ?? [],
         status: "entregada",
       })
       .returning();
@@ -295,9 +324,17 @@ router.get("/submissions", async (req, res): Promise<void> => {
       assignmentMaxScore: assignmentsTable.maxScore,
       studentName: submissionsTable.studentName,
       answerText: submissionsTable.answerText,
+      answers: submissionsTable.answers,
       fileUrl: submissionsTable.fileUrl,
       fileName: submissionsTable.fileName,
       fileContentType: submissionsTable.fileContentType,
+      startedAt: submissionsTable.startedAt,
+      durationSeconds: submissionsTable.durationSeconds,
+      autoSubmitted: submissionsTable.autoSubmitted,
+      tabSwitchCount: submissionsTable.tabSwitchCount,
+      fullscreenExitCount: submissionsTable.fullscreenExitCount,
+      copyAttemptCount: submissionsTable.copyAttemptCount,
+      securityLog: submissionsTable.securityLog,
       score: submissionsTable.score,
       feedback: submissionsTable.feedback,
       status: submissionsTable.status,

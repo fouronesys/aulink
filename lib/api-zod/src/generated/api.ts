@@ -173,6 +173,10 @@ export const GetStorageObjectResponse = zod.unknown()
 /**
  * @summary Get dashboard overview metrics, upcoming assignments, pending reviews, and recent activity
  */
+export const getDashboardSummaryResponseUpcomingAssignmentsItemQuestionsItemPointsMin = 0;
+
+
+
 export const GetDashboardSummaryResponse = zod.object({
   "totalTopics": zod.int(),
   "completedTopics": zod.int(),
@@ -195,15 +199,44 @@ export const GetDashboardSummaryResponse = zod.object({
   "maxScore": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "prompt": zod.string(),
+  "points": zod.int().min(getDashboardSummaryResponseUpcomingAssignmentsItemQuestionsItemPointsMin),
+  "inputType": zod.enum(['text', 'code']),
+  "teacherKey": zod.string().nullish()
+})),
+  "timeLimitMinutes": zod.int().nullable(),
+  "isSecureExam": zod.boolean(),
+  "blockCopyPaste": zod.boolean(),
+  "requireFullscreen": zod.boolean(),
+  "maxAttempts": zod.int().nullable(),
+  "teacherNotes": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
   "assignmentId": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -221,9 +254,24 @@ export const GetDashboardSummaryResponse = zod.object({
   "assignmentMaxScore": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -259,6 +307,7 @@ export const ListTopicsResponseItem = zod.object({
   "readingTimeMinutes": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "teacherKey": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -287,6 +336,7 @@ export const CreateTopicBody = zod.object({
   "readingTimeMinutes": zod.int().min(createTopicBodyReadingTimeMinutesMin).optional(),
   "attachmentUrl": zod.string().nullish(),
   "attachmentName": zod.string().nullish(),
+  "teacherKey": zod.string().nullish(),
   "orderIndex": zod.int().optional()
 })
 
@@ -300,6 +350,7 @@ export const CreateTopicResponse = zod.object({
   "readingTimeMinutes": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "teacherKey": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -324,6 +375,7 @@ export const GetTopicResponse = zod.object({
   "readingTimeMinutes": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "teacherKey": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -355,6 +407,7 @@ export const UpdateTopicBody = zod.object({
   "readingTimeMinutes": zod.int().min(updateTopicBodyReadingTimeMinutesMin).optional(),
   "attachmentUrl": zod.string().nullish(),
   "attachmentName": zod.string().nullish(),
+  "teacherKey": zod.string().nullish(),
   "isCompletedByStudent": zod.boolean().optional(),
   "orderIndex": zod.int().optional()
 })
@@ -369,6 +422,7 @@ export const UpdateTopicResponse = zod.object({
   "readingTimeMinutes": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "teacherKey": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -403,6 +457,7 @@ export const ToggleTopicCompleteResponse = zod.object({
   "readingTimeMinutes": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "teacherKey": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -638,6 +693,10 @@ export const ListAssignmentsQueryParams = zod.object({
   "assignmentType": zod.enum(['tarea', 'examen', 'practica', 'proyecto']).optional()
 })
 
+export const listAssignmentsResponseQuestionsItemPointsMin = 0;
+
+
+
 export const ListAssignmentsResponseItem = zod.object({
   "id": zod.int(),
   "title": zod.string(),
@@ -649,15 +708,44 @@ export const ListAssignmentsResponseItem = zod.object({
   "maxScore": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "prompt": zod.string(),
+  "points": zod.int().min(listAssignmentsResponseQuestionsItemPointsMin),
+  "inputType": zod.enum(['text', 'code']),
+  "teacherKey": zod.string().nullish()
+})),
+  "timeLimitMinutes": zod.int().nullable(),
+  "isSecureExam": zod.boolean(),
+  "blockCopyPaste": zod.boolean(),
+  "requireFullscreen": zod.boolean(),
+  "maxAttempts": zod.int().nullable(),
+  "teacherNotes": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
   "assignmentId": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -679,6 +767,12 @@ export const createAssignmentBodySubjectMin = 1;
 
 export const createAssignmentBodyMaxScoreMin = 1;
 
+export const createAssignmentBodyQuestionsItemPointsMin = 0;
+
+export const createAssignmentBodyTimeLimitMinutesMin = 1;
+
+export const createAssignmentBodyMaxAttemptsMin = 1;
+
 
 
 export const CreateAssignmentBody = zod.object({
@@ -690,8 +784,26 @@ export const CreateAssignmentBody = zod.object({
   "dueDate": zod.string().nullish(),
   "maxScore": zod.int().min(createAssignmentBodyMaxScoreMin).optional(),
   "attachmentUrl": zod.string().nullish(),
-  "attachmentName": zod.string().nullish()
+  "attachmentName": zod.string().nullish(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "prompt": zod.string(),
+  "points": zod.int().min(createAssignmentBodyQuestionsItemPointsMin),
+  "inputType": zod.enum(['text', 'code']),
+  "teacherKey": zod.string().nullish()
+})).optional(),
+  "timeLimitMinutes": zod.int().min(createAssignmentBodyTimeLimitMinutesMin).nullish(),
+  "isSecureExam": zod.boolean().optional(),
+  "blockCopyPaste": zod.boolean().optional(),
+  "requireFullscreen": zod.boolean().optional(),
+  "maxAttempts": zod.int().min(createAssignmentBodyMaxAttemptsMin).nullish(),
+  "teacherNotes": zod.string().nullish()
 })
+
+export const createAssignmentResponseQuestionsItemPointsMin = 0;
+
+
 
 export const CreateAssignmentResponse = zod.object({
   "id": zod.int(),
@@ -704,15 +816,44 @@ export const CreateAssignmentResponse = zod.object({
   "maxScore": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "prompt": zod.string(),
+  "points": zod.int().min(createAssignmentResponseQuestionsItemPointsMin),
+  "inputType": zod.enum(['text', 'code']),
+  "teacherKey": zod.string().nullish()
+})),
+  "timeLimitMinutes": zod.int().nullable(),
+  "isSecureExam": zod.boolean(),
+  "blockCopyPaste": zod.boolean(),
+  "requireFullscreen": zod.boolean(),
+  "maxAttempts": zod.int().nullable(),
+  "teacherNotes": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
   "assignmentId": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -731,6 +872,10 @@ export const GetAssignmentParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+export const getAssignmentResponseAssignmentQuestionsItemPointsMin = 0;
+
+
+
 export const GetAssignmentResponse = zod.object({
   "assignment": zod.object({
   "id": zod.int(),
@@ -743,15 +888,44 @@ export const GetAssignmentResponse = zod.object({
   "maxScore": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "prompt": zod.string(),
+  "points": zod.int().min(getAssignmentResponseAssignmentQuestionsItemPointsMin),
+  "inputType": zod.enum(['text', 'code']),
+  "teacherKey": zod.string().nullish()
+})),
+  "timeLimitMinutes": zod.int().nullable(),
+  "isSecureExam": zod.boolean(),
+  "blockCopyPaste": zod.boolean(),
+  "requireFullscreen": zod.boolean(),
+  "maxAttempts": zod.int().nullable(),
+  "teacherNotes": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
   "assignmentId": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -767,9 +941,24 @@ export const GetAssignmentResponse = zod.object({
   "assignmentId": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -792,6 +981,12 @@ export const updateAssignmentBodySubjectMin = 1;
 
 export const updateAssignmentBodyMaxScoreMin = 1;
 
+export const updateAssignmentBodyQuestionsItemPointsMin = 0;
+
+export const updateAssignmentBodyTimeLimitMinutesMin = 1;
+
+export const updateAssignmentBodyMaxAttemptsMin = 1;
+
 
 
 export const UpdateAssignmentBody = zod.object({
@@ -803,8 +998,26 @@ export const UpdateAssignmentBody = zod.object({
   "dueDate": zod.string().nullish(),
   "maxScore": zod.int().min(updateAssignmentBodyMaxScoreMin).optional(),
   "attachmentUrl": zod.string().nullish(),
-  "attachmentName": zod.string().nullish()
+  "attachmentName": zod.string().nullish(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "prompt": zod.string(),
+  "points": zod.int().min(updateAssignmentBodyQuestionsItemPointsMin),
+  "inputType": zod.enum(['text', 'code']),
+  "teacherKey": zod.string().nullish()
+})).optional(),
+  "timeLimitMinutes": zod.int().min(updateAssignmentBodyTimeLimitMinutesMin).nullish(),
+  "isSecureExam": zod.boolean().optional(),
+  "blockCopyPaste": zod.boolean().optional(),
+  "requireFullscreen": zod.boolean().optional(),
+  "maxAttempts": zod.int().min(updateAssignmentBodyMaxAttemptsMin).nullish(),
+  "teacherNotes": zod.string().nullish()
 })
+
+export const updateAssignmentResponseQuestionsItemPointsMin = 0;
+
+
 
 export const UpdateAssignmentResponse = zod.object({
   "id": zod.int(),
@@ -817,15 +1030,44 @@ export const UpdateAssignmentResponse = zod.object({
   "maxScore": zod.int(),
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
+  "questions": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "prompt": zod.string(),
+  "points": zod.int().min(updateAssignmentResponseQuestionsItemPointsMin),
+  "inputType": zod.enum(['text', 'code']),
+  "teacherKey": zod.string().nullish()
+})),
+  "timeLimitMinutes": zod.int().nullable(),
+  "isSecureExam": zod.boolean(),
+  "blockCopyPaste": zod.boolean(),
+  "requireFullscreen": zod.boolean(),
+  "maxAttempts": zod.int().nullable(),
+  "teacherNotes": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
   "assignmentId": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -856,14 +1098,37 @@ export const CreateSubmissionParams = zod.object({
 
 export const createSubmissionBodyStudentNameMin = 1;
 
+export const createSubmissionBodyDurationSecondsMin = 0;
+
+export const createSubmissionBodyTabSwitchCountMin = 0;
+
+export const createSubmissionBodyFullscreenExitCountMin = 0;
+
+export const createSubmissionBodyCopyAttemptCountMin = 0;
+
 
 
 export const CreateSubmissionBody = zod.object({
   "studentName": zod.string().min(createSubmissionBodyStudentNameMin),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})).optional(),
   "fileUrl": zod.string().nullish(),
   "fileName": zod.string().nullish(),
-  "fileContentType": zod.string().nullish()
+  "fileContentType": zod.string().nullish(),
+  "startedAt": zod.coerce.date().nullish(),
+  "durationSeconds": zod.int().min(createSubmissionBodyDurationSecondsMin).nullish(),
+  "autoSubmitted": zod.boolean().optional(),
+  "tabSwitchCount": zod.int().min(createSubmissionBodyTabSwitchCountMin).optional(),
+  "fullscreenExitCount": zod.int().min(createSubmissionBodyFullscreenExitCountMin).optional(),
+  "copyAttemptCount": zod.int().min(createSubmissionBodyCopyAttemptCountMin).optional(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})).optional()
 })
 
 export const CreateSubmissionResponse = zod.object({
@@ -871,9 +1136,24 @@ export const CreateSubmissionResponse = zod.object({
   "assignmentId": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -897,9 +1177,24 @@ export const ListSubmissionsResponseItem = zod.object({
   "assignmentMaxScore": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),
@@ -930,9 +1225,24 @@ export const GradeSubmissionResponse = zod.object({
   "assignmentId": zod.int(),
   "studentName": zod.string(),
   "answerText": zod.string(),
+  "answers": zod.array(zod.object({
+  "questionId": zod.string(),
+  "answer": zod.string()
+})),
   "fileUrl": zod.string().nullable(),
   "fileName": zod.string().nullable(),
   "fileContentType": zod.string().nullable(),
+  "startedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.int().nullable(),
+  "autoSubmitted": zod.boolean(),
+  "tabSwitchCount": zod.int(),
+  "fullscreenExitCount": zod.int(),
+  "copyAttemptCount": zod.int(),
+  "securityLog": zod.array(zod.object({
+  "type": zod.enum(['tab_switch', 'window_blur', 'fullscreen_exit', 'copy_blocked', 'paste_blocked', 'context_menu_blocked']),
+  "timestamp": zod.string(),
+  "detail": zod.string().optional()
+})),
   "score": zod.int().nullable(),
   "feedback": zod.string().nullable(),
   "status": zod.enum(['entregada', 'calificada']),

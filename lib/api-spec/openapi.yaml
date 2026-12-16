@@ -782,6 +782,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Maximum attempts reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /submissions:
     get:
@@ -969,6 +975,7 @@ components:
         - readingTimeMinutes
         - attachmentUrl
         - attachmentName
+        - teacherKey
         - isCompletedByStudent
         - orderIndex
         - createdAt
@@ -993,6 +1000,8 @@ components:
         attachmentUrl:
           type: [string, "null"]
         attachmentName:
+          type: [string, "null"]
+        teacherKey:
           type: [string, "null"]
         isCompletedByStudent:
           type: boolean
@@ -1030,6 +1039,8 @@ components:
           type: [string, "null"]
         attachmentName:
           type: [string, "null"]
+        teacherKey:
+          type: [string, "null"]
         orderIndex:
           type: integer
 
@@ -1056,6 +1067,8 @@ components:
         attachmentUrl:
           type: [string, "null"]
         attachmentName:
+          type: [string, "null"]
+        teacherKey:
           type: [string, "null"]
         isCompletedByStudent:
           type: boolean
@@ -1204,6 +1217,52 @@ components:
         orderIndex:
           type: integer
 
+    AssignmentQuestion:
+      type: object
+      required: [id, title, prompt, points, inputType]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        prompt:
+          type: string
+        points:
+          type: integer
+          minimum: 0
+        inputType:
+          type: string
+          enum: [text, code]
+        teacherKey:
+          type: [string, "null"]
+
+    SubmissionAnswer:
+      type: object
+      required: [questionId, answer]
+      properties:
+        questionId:
+          type: string
+        answer:
+          type: string
+
+    SecurityEvent:
+      type: object
+      required: [type, timestamp]
+      properties:
+        type:
+          type: string
+          enum:
+            - tab_switch
+            - window_blur
+            - fullscreen_exit
+            - copy_blocked
+            - paste_blocked
+            - context_menu_blocked
+        timestamp:
+          type: string
+        detail:
+          type: string
+
     Submission:
       type: object
       required:
@@ -1211,9 +1270,17 @@ components:
         - assignmentId
         - studentName
         - answerText
+        - answers
         - fileUrl
         - fileName
         - fileContentType
+        - startedAt
+        - durationSeconds
+        - autoSubmitted
+        - tabSwitchCount
+        - fullscreenExitCount
+        - copyAttemptCount
+        - securityLog
         - score
         - feedback
         - status
@@ -1228,12 +1295,33 @@ components:
           type: string
         answerText:
           type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubmissionAnswer"
         fileUrl:
           type: [string, "null"]
         fileName:
           type: [string, "null"]
         fileContentType:
           type: [string, "null"]
+        startedAt:
+          type: [string, "null"]
+          format: date-time
+        durationSeconds:
+          type: [integer, "null"]
+        autoSubmitted:
+          type: boolean
+        tabSwitchCount:
+          type: integer
+        fullscreenExitCount:
+          type: integer
+        copyAttemptCount:
+          type: integer
+        securityLog:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecurityEvent"
         score:
           type: [integer, "null"]
         feedback:
@@ -1258,9 +1346,17 @@ components:
         - assignmentMaxScore
         - studentName
         - answerText
+        - answers
         - fileUrl
         - fileName
         - fileContentType
+        - startedAt
+        - durationSeconds
+        - autoSubmitted
+        - tabSwitchCount
+        - fullscreenExitCount
+        - copyAttemptCount
+        - securityLog
         - score
         - feedback
         - status
@@ -1281,12 +1377,33 @@ components:
           type: string
         answerText:
           type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubmissionAnswer"
         fileUrl:
           type: [string, "null"]
         fileName:
           type: [string, "null"]
         fileContentType:
           type: [string, "null"]
+        startedAt:
+          type: [string, "null"]
+          format: date-time
+        durationSeconds:
+          type: [integer, "null"]
+        autoSubmitted:
+          type: boolean
+        tabSwitchCount:
+          type: integer
+        fullscreenExitCount:
+          type: integer
+        copyAttemptCount:
+          type: integer
+        securityLog:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecurityEvent"
         score:
           type: [integer, "null"]
         feedback:
@@ -1314,6 +1431,13 @@ components:
         - maxScore
         - attachmentUrl
         - attachmentName
+        - questions
+        - timeLimitMinutes
+        - isSecureExam
+        - blockCopyPaste
+        - requireFullscreen
+        - maxAttempts
+        - teacherNotes
         - status
         - latestSubmission
         - createdAt
@@ -1339,6 +1463,22 @@ components:
         attachmentUrl:
           type: [string, "null"]
         attachmentName:
+          type: [string, "null"]
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentQuestion"
+        timeLimitMinutes:
+          type: [integer, "null"]
+        isSecureExam:
+          type: boolean
+        blockCopyPaste:
+          type: boolean
+        requireFullscreen:
+          type: boolean
+        maxAttempts:
+          type: [integer, "null"]
+        teacherNotes:
           type: [string, "null"]
         status:
           type: string
@@ -1396,6 +1536,24 @@ components:
           type: [string, "null"]
         attachmentName:
           type: [string, "null"]
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentQuestion"
+        timeLimitMinutes:
+          type: [integer, "null"]
+          minimum: 1
+        isSecureExam:
+          type: boolean
+        blockCopyPaste:
+          type: boolean
+        requireFullscreen:
+          type: boolean
+        maxAttempts:
+          type: [integer, "null"]
+          minimum: 1
+        teacherNotes:
+          type: [string, "null"]
 
     AssignmentUpdate:
       type: object
@@ -1422,6 +1580,24 @@ components:
           type: [string, "null"]
         attachmentName:
           type: [string, "null"]
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentQuestion"
+        timeLimitMinutes:
+          type: [integer, "null"]
+          minimum: 1
+        isSecureExam:
+          type: boolean
+        blockCopyPaste:
+          type: boolean
+        requireFullscreen:
+          type: boolean
+        maxAttempts:
+          type: [integer, "null"]
+          minimum: 1
+        teacherNotes:
+          type: [string, "null"]
 
     SubmissionInput:
       type: object
@@ -1432,12 +1608,37 @@ components:
           minLength: 1
         answerText:
           type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubmissionAnswer"
         fileUrl:
           type: [string, "null"]
         fileName:
           type: [string, "null"]
         fileContentType:
           type: [string, "null"]
+        startedAt:
+          type: [string, "null"]
+          format: date-time
+        durationSeconds:
+          type: [integer, "null"]
+          minimum: 0
+        autoSubmitted:
+          type: boolean
+        tabSwitchCount:
+          type: integer
+          minimum: 0
+        fullscreenExitCount:
+          type: integer
+          minimum: 0
+        copyAttemptCount:
+          type: integer
+          minimum: 0
+        securityLog:
+          type: array
+          items:
+            $ref: "#/components/schemas/SecurityEvent"
 
     GradeSubmissionInput:
       type: object

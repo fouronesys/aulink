@@ -144,6 +144,17 @@ export default function TopicDetail() {
         </div>
       </Stagger>
 
+      {isTeacher && t.teacherKey && (
+        <section className="mt-8 rounded-md border border-accent/40 bg-accent/5 p-5" data-testid="panel-topic-teacher-key">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
+            Clave docente (visible solo en modo Profesor)
+          </p>
+          <pre className="mt-2 whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground">
+            {t.teacherKey}
+          </pre>
+        </section>
+      )}
+
       {t.attachmentUrl && (
         <div className="mt-8">
           <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Material complementario</p>

@@ -68,6 +68,7 @@ router.post("/topics", async (req, res): Promise<void> => {
       readingTimeMinutes: parsed.data.readingTimeMinutes ?? 10,
       attachmentUrl: parsed.data.attachmentUrl ?? null,
       attachmentName: parsed.data.attachmentName ?? null,
+      teacherKey: parsed.data.teacherKey ?? null,
       orderIndex: parsed.data.orderIndex ?? 0,
     })
     .returning();

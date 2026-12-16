@@ -5,6 +5,7 @@
  * Aula Estudio API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AssignmentQuestion } from './assignmentQuestion';
 import type { AssignmentUpdateAssignmentType } from './assignmentUpdateAssignmentType';
 
 export interface AssignmentUpdate {
@@ -24,4 +25,20 @@ export interface AssignmentUpdate {
   attachmentUrl?: string | null;
   /** @nullable */
   attachmentName?: string | null;
+  questions?: AssignmentQuestion[];
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  timeLimitMinutes?: number | null;
+  isSecureExam?: boolean;
+  blockCopyPaste?: boolean;
+  requireFullscreen?: boolean;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  maxAttempts?: number | null;
+  /** @nullable */
+  teacherNotes?: string | null;
 }

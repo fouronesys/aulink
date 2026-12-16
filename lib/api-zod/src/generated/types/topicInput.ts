@@ -20,5 +20,7 @@ export interface TopicInput {
   attachmentUrl?: string | null;
   /** @nullable */
   attachmentName?: string | null;
+  /** @nullable */
+  teacherKey?: string | null;
   orderIndex?: number;
 }

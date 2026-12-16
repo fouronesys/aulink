@@ -5,6 +5,7 @@ import { useListSubmissions, type ListSubmissionsStatus, type SubmissionWithAssi
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader, Stagger, ErrorState, EmptyState, SubjectTag, StatusPill, FileLink } from "@/components/kit";
 import { GradeForm } from "@/components/forms";
+import { IntegrityReport, StructuredAnswersView } from "@/components/secure-exam";
 import { useRole, fmtAgo } from "@/lib/app";
 import { cn } from "@/lib/utils";
 
@@ -24,10 +25,11 @@ function Row({ s }: { s: SubmissionWithAssignment }) {
       {open && (
         <div className="grid gap-5 border-t p-5 md:grid-cols-2">
           <div className="space-y-3">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground">Respuesta del estudiante</p>
-            <p className="whitespace-pre-line rounded-md border border-border bg-secondary/40 p-4 font-mono text-xs leading-relaxed">{s.answerText || "Sin texto; revisa el archivo adjunto."}</p>
+            <IntegrityReport submission={s} />
+            <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Respuesta del estudiante</p>
+            <StructuredAnswersView answers={s.answers} answerText={s.answerText} isTeacher />
             {s.fileUrl && <FileLink url={s.fileUrl} name={s.fileName} testId={`link-review-file-${s.id}`} />}
-            <Link href={`/evaluaciones/${s.assignmentId}`} data-testid={`link-review-assignment-${s.id}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">Ver evaluación <ArrowUpRight className="h-4 w-4" /></Link>
+            <Link href={`/evaluaciones/${s.assignmentId}`} data-testid={`link-review-assignment-${s.id}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">Ver evaluación y clave docente <ArrowUpRight className="h-4 w-4" /></Link>
           </div>
           <GradeForm submissionId={s.id} maxScore={s.assignmentMaxScore} initialScore={s.score} initialFeedback={s.feedback} />
         </div>

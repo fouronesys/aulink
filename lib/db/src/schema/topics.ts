@@ -19,6 +19,7 @@ export const topicsTable = pgTable("topics", {
   readingTimeMinutes: integer("reading_time_minutes").notNull().default(10),
   attachmentUrl: text("attachment_url"),
   attachmentName: text("attachment_name"),
+  teacherKey: text("teacher_key"),
   isCompletedByStudent: boolean("is_completed_by_student")
     .notNull()
     .default(false),

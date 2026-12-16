@@ -5,15 +5,33 @@
  * Aula Estudio API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SecurityEvent } from './securityEvent';
+import type { SubmissionAnswer } from './submissionAnswer';
 
 export interface SubmissionInput {
   /** @minLength 1 */
   studentName: string;
   answerText: string;
+  answers?: SubmissionAnswer[];
   /** @nullable */
   fileUrl?: string | null;
   /** @nullable */
   fileName?: string | null;
   /** @nullable */
   fileContentType?: string | null;
+  /** @nullable */
+  startedAt?: Date | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  durationSeconds?: number | null;
+  autoSubmitted?: boolean;
+  /** @minimum 0 */
+  tabSwitchCount?: number;
+  /** @minimum 0 */
+  fullscreenExitCount?: number;
+  /** @minimum 0 */
+  copyAttemptCount?: number;
+  securityLog?: SecurityEvent[];
 }
