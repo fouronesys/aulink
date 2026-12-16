@@ -10,6 +10,8 @@ import {
   Code2,
   GitBranch,
   ArrowUpRight,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import {
   useListStudyPlanModules,
@@ -49,7 +51,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { PageHeader, Stagger, ErrorState, EmptyState, CheckBox } from "@/components/kit";
 import { Confirm } from "@/components/confirm";
-import { useRole, useInvalidateAll, fmtShort, toInputDate, ITEM_LABEL } from "@/lib/app";
+import { useRole, useInvalidateAll, fmtShort, toInputDate, ITEM_LABEL, getAccessStatus } from "@/lib/app";
 import { cn } from "@/lib/utils";
 
 const ITEM_ICON = {
@@ -351,44 +353,64 @@ function ItemDialog({
   );
 }
 
-function ItemRow({ item }: { item: StudyPlanItem }) {
+function ItemRow({ item, moduleEnabled }: { item: StudyPlanItem; moduleEnabled: boolean }) {
   const { isTeacher } = useRole();
   const toggle = useToggleStudyPlanItem();
+  const updateItem = useUpdateStudyPlanItem();
   const del = useDeleteStudyPlanItem();
   const inv = useInvalidateAll();
+  const { toast } = useToast();
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
   const done = optimistic ?? item.isCompleted;
   const Icon = ITEM_ICON[item.itemType] ?? Terminal;
-  const href = item.topicId
-    ? `/temas/${item.topicId}`
-    : item.assignmentId
-      ? `/evaluaciones/${item.assignmentId}`
-      : null;
+  const access = getAccessStatus({
+    isEnabled: item.isEnabled,
+    availableFrom: item.targetDate,
+    parentEnabled: moduleEnabled,
+  });
+  const canStudentAccess = isTeacher || access.unlocked;
+  const href =
+    canStudentAccess && item.topicId
+      ? `/temas/${item.topicId}`
+      : canStudentAccess && item.assignmentId
+        ? `/evaluaciones/${item.assignmentId}`
+        : null;
+
   return (
     <li
       className={cn(
         "group flex items-start gap-3 px-3 py-3 transition hover:bg-secondary/50",
         done && "opacity-65",
+        !canStudentAccess && "opacity-60",
       )}
       data-testid={`row-item-${item.id}`}
     >
-      <CheckBox
-        testId={`button-toggle-item-${item.id}`}
-        checked={done}
-        disabled={toggle.isPending}
-        onClick={() => {
-          setOptimistic(!done);
-          toggle.mutate(
-            { id: item.id },
-            {
-              onSettled: () => {
-                inv();
-                setOptimistic(null);
+      {canStudentAccess ? (
+        <CheckBox
+          testId={`button-toggle-item-${item.id}`}
+          checked={done}
+          disabled={toggle.isPending}
+          onClick={() => {
+            setOptimistic(!done);
+            toggle.mutate(
+              { id: item.id },
+              {
+                onSettled: () => {
+                  inv();
+                  setOptimistic(null);
+                },
               },
-            },
-          );
-        }}
-      />
+            );
+          }}
+        />
+      ) : (
+        <span
+          className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-sm border border-border bg-secondary text-muted-foreground"
+          title={access.label}
+        >
+          <Lock className="h-3 w-3" />
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -402,8 +424,22 @@ function ItemRow({ item }: { item: StudyPlanItem }) {
           <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary/70 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
             <Icon className="h-2.5 w-2.5" /> {ITEM_LABEL[item.itemType]}
           </span>
+          {!access.unlocked && (
+            <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+              <Lock className="h-2.5 w-2.5" />
+              {access.reason === "future_date"
+                ? `Abre el ${fmtShort(item.targetDate)}`
+                : "Sin habilitar"}
+            </span>
+          )}
         </div>
-        {item.notes && <p className="mt-1 text-xs text-muted-foreground">{item.notes}</p>}
+        {canStudentAccess ? (
+          item.notes && <p className="mt-1 text-xs text-muted-foreground">{item.notes}</p>
+        ) : (
+          <p className="mt-1 text-xs italic text-muted-foreground">
+            {access.label}. El contenido se mostrará el día correspondiente.
+          </p>
+        )}
       </div>
       <span className="shrink-0 pt-0.5 font-mono text-[11px] text-muted-foreground">
         {item.targetDate ? fmtShort(item.targetDate) : ""}
@@ -419,7 +455,33 @@ function ItemRow({ item }: { item: StudyPlanItem }) {
         </Link>
       )}
       {isTeacher && (
-        <div className="flex shrink-0 opacity-100 transition md:opacity-0 md:group-hover:opacity-100">
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            data-testid={`button-enable-item-${item.id}`}
+            onClick={() =>
+              updateItem.mutate(
+                { id: item.id, data: { isEnabled: !item.isEnabled } },
+                {
+                  onSuccess: () => {
+                    inv();
+                    toast({
+                      title: !item.isEnabled ? "Clase habilitada" : "Clase bloqueada",
+                    });
+                  },
+                },
+              )
+            }
+            className={cn(
+              "rounded-sm p-1 transition",
+              item.isEnabled
+                ? "text-emerald-700 hover:bg-emerald-50"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            title={item.isEnabled ? "Deshabilitar clase" : "Habilitar clase"}
+          >
+            {item.isEnabled ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+          </button>
           <ItemDialog
             moduleId={item.moduleId}
             item={item}
@@ -456,6 +518,7 @@ function ItemRow({ item }: { item: StudyPlanItem }) {
 export default function Plan() {
   const { isTeacher } = useRole();
   const { data, isLoading, isError, refetch } = useListStudyPlanModules();
+  const updateModule = useUpdateStudyPlanModule();
   const delModule = useDeleteStudyPlanModule();
   const inv = useInvalidateAll();
   const { toast } = useToast();
@@ -542,9 +605,20 @@ export default function Plan() {
                     )}
                   </div>
                   <div className="rounded-md border border-border bg-card p-5 md:p-6">
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h2 className="text-xl font-bold">{m.title}</h2>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-xl font-bold">{m.title}</h2>
+                          {!m.isEnabled ? (
+                            <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                              <Lock className="h-3 w-3" /> Unidad bloqueada
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-emerald-800">
+                              <Unlock className="h-3 w-3" /> Habilitada
+                            </span>
+                          )}
+                        </div>
                         {m.description && (
                           <p className="mt-1 text-sm text-muted-foreground">
                             {m.description}
@@ -552,7 +626,42 @@ export default function Plan() {
                         )}
                       </div>
                       {isTeacher && (
-                        <div className="flex shrink-0 gap-1">
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={m.isEnabled ? "outline" : "default"}
+                            data-testid={`button-enable-module-${m.id}`}
+                            disabled={updateModule.isPending}
+                            onClick={() =>
+                              updateModule.mutate(
+                                { id: m.id, data: { isEnabled: !m.isEnabled } },
+                                {
+                                  onSuccess: () => {
+                                    inv();
+                                    toast({
+                                      title: !m.isEnabled
+                                        ? "Unidad habilitada"
+                                        : "Unidad bloqueada",
+                                      description: !m.isEnabled
+                                        ? "Cada clase se abrirá al alumno en su fecha exacta."
+                                        : "El alumno ya no podrá ver ni completar esta unidad.",
+                                    });
+                                  },
+                                },
+                              )
+                            }
+                          >
+                            {m.isEnabled ? (
+                              <>
+                                <Lock className="mr-1.5 h-3.5 w-3.5" /> Bloquear
+                              </>
+                            ) : (
+                              <>
+                                <Unlock className="mr-1.5 h-3.5 w-3.5" /> Habilitar unidad
+                              </>
+                            )}
+                          </Button>
                           <ModuleDialog
                             mod={m}
                             trigger={
@@ -613,7 +722,7 @@ export default function Plan() {
                     ) : (
                       <ul className="mt-4 -mx-3 divide-y divide-border/70">
                         {items.map((it) => (
-                          <ItemRow key={it.id} item={it} />
+                          <ItemRow key={it.id} item={it} moduleEnabled={m.isEnabled} />
                         ))}
                       </ul>
                     )}

@@ -14,5 +14,6 @@ export interface StudyPlanModuleUpdate {
   startDate?: string | null;
   /** @nullable */
   endDate?: string | null;
+  isEnabled?: boolean;
   orderIndex?: number;
 }

@@ -1,9 +1,11 @@
 import { Router, type IRouter } from "express";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import {
   db,
   studyPlanModulesTable,
   studyPlanItemsTable,
+  topicsTable,
+  assignmentsTable,
 } from "@workspace/db";
 import {
   ListStudyPlanModulesResponse,
@@ -66,6 +68,7 @@ router.post("/study-plan/modules", async (req, res): Promise<void> => {
       description: parsed.data.description ?? "",
       startDate: parsed.data.startDate ?? null,
       endDate: parsed.data.endDate ?? null,
+      isEnabled: parsed.data.isEnabled ?? false,
       orderIndex: parsed.data.orderIndex ?? 0,
     })
     .returning();
@@ -100,6 +103,40 @@ router.patch("/study-plan/modules/:id", async (req, res): Promise<void> => {
   if (!updated) {
     res.status(404).json({ error: "Módulo del plan no encontrado" });
     return;
+  }
+
+  // When teacher enables/disables a unit, cascade to its items and linked topics/assignments
+  if (parsed.data.isEnabled !== undefined) {
+    const enabled = parsed.data.isEnabled;
+    await db
+      .update(studyPlanItemsTable)
+      .set({ isEnabled: enabled })
+      .where(eq(studyPlanItemsTable.moduleId, updated.id));
+
+    const modItems = await db
+      .select()
+      .from(studyPlanItemsTable)
+      .where(eq(studyPlanItemsTable.moduleId, updated.id));
+
+    const topicIds = Array.from(
+      new Set(modItems.map((i) => i.topicId).filter((x): x is number => x != null)),
+    );
+    const assignIds = Array.from(
+      new Set(modItems.map((i) => i.assignmentId).filter((x): x is number => x != null)),
+    );
+
+    if (topicIds.length > 0) {
+      await db
+        .update(topicsTable)
+        .set({ isEnabled: enabled })
+        .where(inArray(topicsTable.id, topicIds));
+    }
+    if (assignIds.length > 0) {
+      await db
+        .update(assignmentsTable)
+        .set({ isEnabled: enabled })
+        .where(inArray(assignmentsTable.id, assignIds));
+    }
   }
 
   const items = await db
@@ -161,6 +198,7 @@ router.post(
         assignmentId: parsed.data.assignmentId ?? null,
         notes: parsed.data.notes ?? null,
         targetDate: parsed.data.targetDate ?? null,
+        isEnabled: parsed.data.isEnabled ?? false,
         orderIndex: parsed.data.orderIndex ?? 0,
       })
       .returning();

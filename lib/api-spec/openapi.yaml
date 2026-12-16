@@ -976,6 +976,8 @@ components:
         - attachmentUrl
         - attachmentName
         - teacherKey
+        - isEnabled
+        - availableFrom
         - isCompletedByStudent
         - orderIndex
         - createdAt
@@ -1002,6 +1004,10 @@ components:
         attachmentName:
           type: [string, "null"]
         teacherKey:
+          type: [string, "null"]
+        isEnabled:
+          type: boolean
+        availableFrom:
           type: [string, "null"]
         isCompletedByStudent:
           type: boolean
@@ -1041,6 +1047,10 @@ components:
           type: [string, "null"]
         teacherKey:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
+        availableFrom:
+          type: [string, "null"]
         orderIndex:
           type: integer
 
@@ -1070,6 +1080,10 @@ components:
           type: [string, "null"]
         teacherKey:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
+        availableFrom:
+          type: [string, "null"]
         isCompletedByStudent:
           type: boolean
         orderIndex:
@@ -1086,6 +1100,7 @@ components:
         - assignmentId
         - notes
         - targetDate
+        - isEnabled
         - isCompleted
         - orderIndex
       properties:
@@ -1106,6 +1121,8 @@ components:
           type: [string, "null"]
         targetDate:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
         isCompleted:
           type: boolean
         orderIndex:
@@ -1119,6 +1136,7 @@ components:
         - description
         - startDate
         - endDate
+        - isEnabled
         - orderIndex
         - items
         - createdAt
@@ -1133,6 +1151,8 @@ components:
           type: [string, "null"]
         endDate:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
         orderIndex:
           type: integer
         items:
@@ -1156,6 +1176,8 @@ components:
           type: [string, "null"]
         endDate:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
         orderIndex:
           type: integer
 
@@ -1171,6 +1193,8 @@ components:
           type: [string, "null"]
         endDate:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
         orderIndex:
           type: integer
 
@@ -1192,6 +1216,8 @@ components:
           type: [string, "null"]
         targetDate:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
         orderIndex:
           type: integer
 
@@ -1212,6 +1238,8 @@ components:
           type: [string, "null"]
         targetDate:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
         isCompleted:
           type: boolean
         orderIndex:
@@ -1438,6 +1466,8 @@ components:
         - requireFullscreen
         - maxAttempts
         - teacherNotes
+        - isEnabled
+        - availableFrom
         - status
         - latestSubmission
         - createdAt
@@ -1479,6 +1509,10 @@ components:
         maxAttempts:
           type: [integer, "null"]
         teacherNotes:
+          type: [string, "null"]
+        isEnabled:
+          type: boolean
+        availableFrom:
           type: [string, "null"]
         status:
           type: string
@@ -1554,6 +1588,10 @@ components:
           minimum: 1
         teacherNotes:
           type: [string, "null"]
+        isEnabled:
+          type: boolean
+        availableFrom:
+          type: [string, "null"]
 
     AssignmentUpdate:
       type: object
@@ -1597,6 +1635,10 @@ components:
           type: [integer, "null"]
           minimum: 1
         teacherNotes:
+          type: [string, "null"]
+        isEnabled:
+          type: boolean
+        availableFrom:
           type: [string, "null"]
 
     SubmissionInput:

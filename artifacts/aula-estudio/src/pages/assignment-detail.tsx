@@ -10,12 +10,14 @@ import {
   ShieldCheck,
   Clock,
   Lock,
+  Unlock,
   KeyRound,
   ChevronDown,
 } from "lucide-react";
 import {
   useGetAssignment,
   getGetAssignmentQueryKey,
+  useUpdateAssignment,
   useDeleteAssignment,
   type AssignmentQuestion,
   type Submission,
@@ -31,7 +33,7 @@ import {
   IntegrityReport,
   StructuredAnswersView,
 } from "@/components/secure-exam";
-import { useRole, useInvalidateAll, fmtDate, fmtAgo, dueLabel, TYPE_LABEL } from "@/lib/app";
+import { useRole, useInvalidateAll, fmtDate, fmtAgo, dueLabel, getAccessStatus, TYPE_LABEL } from "@/lib/app";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
 
@@ -123,6 +125,7 @@ export default function AssignmentDetail() {
   const { data, isLoading, isError, error, refetch } = useGetAssignment(id, {
     query: { enabled: !!id, queryKey: getGetAssignmentQueryKey(id) },
   });
+  const updateAssignment = useUpdateAssignment();
   const del = useDeleteAssignment();
 
   if (!id) return <NotFound />;
@@ -144,6 +147,36 @@ export default function AssignmentDetail() {
   const subs = [...data.submissions].sort((x, y) => +new Date(y.submittedAt) - +new Date(x.submittedAt));
   const hasTeacherKey =
     Boolean(a.teacherNotes) || (a.questions ?? []).some((q) => Boolean(q.teacherKey));
+  const access = getAccessStatus({
+    isEnabled: a.isEnabled,
+    availableFrom: a.availableFrom,
+  });
+
+  if (!isTeacher && !access.unlocked) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-8">
+          <Link
+            href="/evaluaciones"
+            data-testid="link-back-assignments"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
+          >
+            <ArrowLeft className="h-4 w-4" /> Evaluaciones
+          </Link>
+        </div>
+        <div className="rounded-md border border-border bg-card p-8 text-center" data-testid="panel-assignment-locked">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-md bg-secondary text-foreground">
+            <Lock className="h-5 w-5" />
+          </div>
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-wider text-accent">Evaluación bloqueada</p>
+          <h1 className="mt-1 font-display text-2xl font-bold">{a.title}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {access.label}. Los ejercicios y el envío se abrirán únicamente en su fecha correspondiente una vez habilitada por el profesor.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -156,7 +189,37 @@ export default function AssignmentDetail() {
           <ArrowLeft className="h-4 w-4" /> Evaluaciones
         </Link>
         {isTeacher && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={a.isEnabled ? "outline" : "default"}
+              data-testid="button-enable-assignment"
+              disabled={updateAssignment.isPending}
+              onClick={() =>
+                updateAssignment.mutate(
+                  { id, data: { isEnabled: !a.isEnabled } },
+                  {
+                    onSuccess: () => {
+                      inv();
+                      toast({
+                        title: !a.isEnabled ? "Evaluación habilitada" : "Evaluación bloqueada",
+                      });
+                    },
+                  },
+                )
+              }
+            >
+              {a.isEnabled ? (
+                <>
+                  <Lock className="mr-1.5 h-3.5 w-3.5" /> Bloquear
+                </>
+              ) : (
+                <>
+                  <Unlock className="mr-1.5 h-3.5 w-3.5" /> Habilitar
+                </>
+              )}
+            </Button>
             <AssignmentFormDialog
               assignment={a}
               trigger={

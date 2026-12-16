@@ -17,6 +17,7 @@ export const studyPlanModulesTable = pgTable("study_plan_modules", {
   description: text("description").notNull().default(""),
   startDate: date("start_date", { mode: "string" }),
   endDate: date("end_date", { mode: "string" }),
+  isEnabled: boolean("is_enabled").notNull().default(false),
   orderIndex: integer("order_index").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -36,6 +37,7 @@ export const studyPlanItemsTable = pgTable("study_plan_items", {
   assignmentId: integer("assignment_id"),
   notes: text("notes"),
   targetDate: date("target_date", { mode: "string" }),
+  isEnabled: boolean("is_enabled").notNull().default(false),
   isCompleted: boolean("is_completed").notNull().default(false),
   orderIndex: integer("order_index").notNull().default(0),
 });

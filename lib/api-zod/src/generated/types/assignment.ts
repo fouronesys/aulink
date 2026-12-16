@@ -35,6 +35,9 @@ export interface Assignment {
   maxAttempts: number | null;
   /** @nullable */
   teacherNotes: string | null;
+  isEnabled: boolean;
+  /** @nullable */
+  availableFrom: string | null;
   status: AssignmentStatus;
   latestSubmission: Submission | null;
   createdAt: Date;

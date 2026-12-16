@@ -15,6 +15,7 @@ export interface StudyPlanModule {
   startDate: string | null;
   /** @nullable */
   endDate: string | null;
+  isEnabled: boolean;
   orderIndex: number;
   items: StudyPlanItem[];
   createdAt: Date;

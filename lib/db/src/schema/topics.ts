@@ -4,6 +4,7 @@ import {
   text,
   integer,
   boolean,
+  date,
   timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -20,6 +21,8 @@ export const topicsTable = pgTable("topics", {
   attachmentUrl: text("attachment_url"),
   attachmentName: text("attachment_name"),
   teacherKey: text("teacher_key"),
+  isEnabled: boolean("is_enabled").notNull().default(false),
+  availableFrom: date("available_from", { mode: "string" }),
   isCompletedByStudent: boolean("is_completed_by_student")
     .notNull()
     .default(false),

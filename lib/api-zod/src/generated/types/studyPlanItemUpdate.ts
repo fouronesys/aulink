@@ -19,6 +19,7 @@ export interface StudyPlanItemUpdate {
   notes?: string | null;
   /** @nullable */
   targetDate?: string | null;
+  isEnabled?: boolean;
   isCompleted?: boolean;
   orderIndex?: number;
 }

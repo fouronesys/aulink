@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Search, Plus, Clock, BookOpen, Paperclip, Check } from "lucide-react";
+import { Search, Plus, Clock, BookOpen, Paperclip, Check, Lock } from "lucide-react";
 import { useListTopics } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader, Stagger, ErrorState, EmptyState, SubjectTag } from "@/components/kit";
 import { TopicFormDialog } from "@/components/forms";
-import { useRole } from "@/lib/app";
+import { useRole, getAccessStatus, fmtShort } from "@/lib/app";
 import { cn } from "@/lib/utils";
 
 export default function Topics() {
@@ -59,25 +59,56 @@ export default function Topics() {
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {data.map((t, i) => (
-            <Stagger key={t.id} i={i}>
-              <Link href={`/temas/${t.id}`} data-testid={`card-topic-${t.id}`} className="group relative flex h-full flex-col rounded-2xl border bg-card p-6 transition duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg">
-                <div className="mb-4 flex items-center justify-between">
-                  <SubjectTag subject={t.subject} />
-                  {t.isCompletedByStudent && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[hsl(158_40%_34%)] px-2 py-0.5 text-[11px] text-white"><Check className="h-3 w-3" /> Leído</span>
+          {data.map((t, i) => {
+            const access = getAccessStatus({
+              isEnabled: t.isEnabled,
+              availableFrom: t.availableFrom,
+            });
+            const lockedForStudent = !isTeacher && !access.unlocked;
+            return (
+              <Stagger key={t.id} i={i}>
+                <Link
+                  href={`/temas/${t.id}`}
+                  data-testid={`card-topic-${t.id}`}
+                  className={cn(
+                    "group relative flex h-full flex-col rounded-md border bg-card p-6 transition duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md",
+                    lockedForStudent && "opacity-75",
                   )}
-                </div>
-                <h3 className="text-2xl leading-snug group-hover:text-primary">{t.title}</h3>
-                <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted-foreground">{t.summary || "Sin resumen."}</p>
-                <div className="mt-5 flex items-center gap-4 border-t pt-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {t.readingTimeMinutes} min</span>
-                  <span>{t.objectives.length} objetivos</span>
-                  {t.attachmentUrl && <span className="flex items-center gap-1"><Paperclip className="h-3.5 w-3.5" /> Adjunto</span>}
-                </div>
-              </Link>
-            </Stagger>
-          ))}
+                >
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <SubjectTag subject={t.subject} />
+                    <div className="flex items-center gap-1.5">
+                      {!access.unlocked && (
+                        <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                          <Lock className="h-3 w-3" />
+                          {access.reason === "future_date"
+                            ? `Abre ${fmtShort(t.availableFrom)}`
+                            : "Bloqueado"}
+                        </span>
+                      )}
+                      {t.isCompletedByStudent && (
+                        <span className="inline-flex items-center gap-1 rounded-sm bg-[hsl(158_40%_34%)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">
+                          <Check className="h-3 w-3" /> Leído
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <h3 className="text-2xl font-bold leading-snug group-hover:text-primary">{t.title}</h3>
+                  <p className="mt-2 line-clamp-3 flex-1 text-sm text-muted-foreground">
+                    {lockedForStudent
+                      ? `${access.label}. El contenido se desbloqueará el día correspondiente.`
+                      : t.summary || "Sin resumen."}
+                  </p>
+                  <div className="mt-5 flex items-center gap-4 border-t pt-4 font-mono text-[11px] text-muted-foreground">
+                    <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {t.readingTimeMinutes} min</span>
+                    <span>{t.objectives.length} objetivos</span>
+                    {t.availableFrom && <span>Desde {fmtShort(t.availableFrom)}</span>}
+                    {t.attachmentUrl && <span className="flex items-center gap-1"><Paperclip className="h-3.5 w-3.5" /> Adjunto</span>}
+                  </div>
+                </Link>
+              </Stagger>
+            );
+          })}
         </div>
       )}
     </div>

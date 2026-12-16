@@ -41,4 +41,7 @@ export interface AssignmentUpdate {
   maxAttempts?: number | null;
   /** @nullable */
   teacherNotes?: string | null;
+  isEnabled?: boolean;
+  /** @nullable */
+  availableFrom?: string | null;
 }

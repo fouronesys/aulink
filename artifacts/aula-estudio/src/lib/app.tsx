@@ -71,6 +71,46 @@ export function dueLabel(s?: string | null) {
 export const toInputDate = (s?: string | null) => (s ? s.slice(0, 10) : "");
 export const fileHref = (p?: string | null) => (p ? (p.startsWith("http") ? p : `/api/storage${p}`) : "#");
 
+/** Current local calendar date as YYYY-MM-DD. */
+export function todayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/** Whether a unit, class, topic, or evaluation is unlocked for the student right now. */
+export function getAccessStatus({
+  isEnabled,
+  availableFrom,
+  parentEnabled = true,
+}: {
+  isEnabled: boolean;
+  availableFrom?: string | null;
+  parentEnabled?: boolean;
+}): {
+  unlocked: boolean;
+  reason: "ok" | "disabled" | "future_date";
+  label: string;
+} {
+  if (!parentEnabled || !isEnabled) {
+    return {
+      unlocked: false,
+      reason: "disabled",
+      label: "Pendiente de habilitar por el profesor",
+    };
+  }
+  if (availableFrom && todayIso() < availableFrom) {
+    return {
+      unlocked: false,
+      reason: "future_date",
+      label: `Disponible el ${fmtDate(availableFrom)}`,
+    };
+  }
+  return { unlocked: true, reason: "ok", label: "Disponible" };
+}
+
 export const TYPE_LABEL: Record<string, string> = {
   tarea: "Tarea",
   examen: "Examen",

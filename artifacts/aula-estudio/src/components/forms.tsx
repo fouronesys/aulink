@@ -34,7 +34,7 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
 
 export function TopicFormDialog({ topic, trigger, onSaved }: { topic?: Topic; trigger: ReactNode; onSaved?: (t: Topic) => void }) {
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ title: "", subject: "", summary: "", content: "", objectives: "", readingTimeMinutes: "10", teacherKey: "" });
+  const [f, setF] = useState({ title: "", subject: "", summary: "", content: "", objectives: "", readingTimeMinutes: "10", teacherKey: "", availableFrom: "", isEnabled: false });
   const [file, setFile] = useState<UploadedFile>(null);
   const create = useCreateTopic();
   const update = useUpdateTopic();
@@ -51,6 +51,8 @@ export function TopicFormDialog({ topic, trigger, onSaved }: { topic?: Topic; tr
       objectives: topic?.objectives.join("\n") ?? "",
       readingTimeMinutes: String(topic?.readingTimeMinutes ?? 10),
       teacherKey: topic?.teacherKey ?? "",
+      availableFrom: toInputDate(topic?.availableFrom),
+      isEnabled: topic?.isEnabled ?? false,
     });
     setFile(topic?.attachmentUrl ? { url: topic.attachmentUrl, name: topic.attachmentName ?? "Adjunto" } : null);
   }, [open, topic]);
@@ -68,6 +70,8 @@ export function TopicFormDialog({ topic, trigger, onSaved }: { topic?: Topic; tr
       attachmentUrl: file?.url ?? null,
       attachmentName: file?.name ?? null,
       teacherKey: f.teacherKey.trim() || null,
+      availableFrom: f.availableFrom || null,
+      isEnabled: f.isEnabled,
     };
     const done = {
       onSuccess: (t: Topic) => {
@@ -104,9 +108,25 @@ export function TopicFormDialog({ topic, trigger, onSaved }: { topic?: Topic; tr
           <Field label="Contenido de la lección">
             <Textarea data-testid="input-topic-content" rows={10} className="font-mono text-[13px] leading-relaxed" value={f.content} onChange={set("content")} placeholder="Desarrolla aquí la explicación, conceptos clave y ejemplos de código." />
           </Field>
-          <Field label="Tiempo de lectura (minutos)">
-            <Input data-testid="input-topic-reading" type="number" min={1} className="w-32" value={f.readingTimeMinutes} onChange={set("readingTimeMinutes")} />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Tiempo de lectura (min)">
+              <Input data-testid="input-topic-reading" type="number" min={1} value={f.readingTimeMinutes} onChange={set("readingTimeMinutes")} />
+            </Field>
+            <Field label="Disponible desde">
+              <Input type="date" value={f.availableFrom} onChange={set("availableFrom")} />
+            </Field>
+            <div className="flex items-end pb-2">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                <input
+                  type="checkbox"
+                  checked={f.isEnabled}
+                  onChange={(e) => setF({ ...f, isEnabled: e.target.checked })}
+                  className="h-4 w-4 accent-accent"
+                />
+                Habilitado para el alumno
+              </label>
+            </div>
+          </div>
           <Field label="Clave docente (opcional · oculta al estudiante)">
             <Textarea data-testid="input-topic-teacher-key" rows={3} value={f.teacherKey} onChange={set("teacherKey")} placeholder="Solucionario o notas rápidas para el profesor." />
           </Field>
@@ -137,6 +157,8 @@ export function AssignmentFormDialog({ assignment, trigger, onSaved }: { assignm
     requireFullscreen: false,
     singleAttempt: false,
     teacherNotes: "",
+    availableFrom: "",
+    isEnabled: false,
   });
   const [questions, setQuestions] = useState<AssignmentQuestion[]>([]);
   const [file, setFile] = useState<UploadedFile>(null);
@@ -163,6 +185,8 @@ export function AssignmentFormDialog({ assignment, trigger, onSaved }: { assignm
       requireFullscreen: a?.requireFullscreen ?? false,
       singleAttempt: a?.maxAttempts === 1,
       teacherNotes: a?.teacherNotes ?? "",
+      availableFrom: toInputDate(a?.availableFrom),
+      isEnabled: a?.isEnabled ?? false,
     });
     setQuestions(a?.questions ?? []);
     setFile(a?.attachmentUrl ? { url: a.attachmentUrl, name: a.attachmentName ?? "Adjunto" } : null);
@@ -220,6 +244,8 @@ export function AssignmentFormDialog({ assignment, trigger, onSaved }: { assignm
       requireFullscreen: f.isSecureExam ? f.requireFullscreen : false,
       maxAttempts: f.singleAttempt ? 1 : null,
       teacherNotes: f.teacherNotes.trim() || null,
+      availableFrom: f.availableFrom || null,
+      isEnabled: f.isEnabled,
     };
     const done = {
       onSuccess: (a: Assignment) => {
@@ -276,6 +302,22 @@ export function AssignmentFormDialog({ assignment, trigger, onSaved }: { assignm
             </Field>
             <Field label="Fecha límite"><Input data-testid="input-assignment-due" type="date" value={f.dueDate} onChange={set("dueDate")} /></Field>
             <Field label="Puntuación máxima"><Input data-testid="input-assignment-max" type="number" min={1} value={f.maxScore} onChange={set("maxScore")} /></Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Disponible para el alumno desde">
+              <Input type="date" value={f.availableFrom} onChange={set("availableFrom")} />
+            </Field>
+            <div className="flex items-end pb-2">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+                <input
+                  type="checkbox"
+                  checked={f.isEnabled}
+                  onChange={(e) => setF({ ...f, isEnabled: e.target.checked })}
+                  className="h-4 w-4 accent-accent"
+                />
+                Habilitada para el alumno
+              </label>
+            </div>
           </div>
           <Field label="Tema vinculado">
             <Select value={f.topicId} onValueChange={(v) => setF({ ...f, topicId: v })}>

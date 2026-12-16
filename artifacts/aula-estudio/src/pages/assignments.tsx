@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Plus, ClipboardList, Paperclip, ShieldCheck, Clock } from "lucide-react";
+import { Plus, ClipboardList, Paperclip, ShieldCheck, Clock, Lock } from "lucide-react";
 import { useListAssignments, type ListAssignmentsParams, type ListAssignmentsStatus, type ListAssignmentsAssignmentType } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader, Stagger, ErrorState, EmptyState, SubjectTag, StatusPill } from "@/components/kit";
 import { AssignmentFormDialog } from "@/components/forms";
-import { useRole, dueLabel, fmtDate, TYPE_LABEL, STATUS_LABEL } from "@/lib/app";
+import { useRole, dueLabel, fmtDate, fmtShort, getAccessStatus, TYPE_LABEL, STATUS_LABEL } from "@/lib/app";
 import { cn } from "@/lib/utils";
 
 export default function Assignments() {
@@ -62,40 +62,61 @@ export default function Assignments() {
           action={isTeacher && !filtered ? <AssignmentFormDialog trigger={<Button data-testid="button-empty-new-assignment">Publicar evaluación</Button>} /> : undefined} />
       ) : (
         <ul className="space-y-3">
-          {data.map((a, i) => (
-            <Stagger key={a.id} i={i}>
-              <Link href={`/evaluaciones/${a.id}`} data-testid={`card-assignment-${a.id}`} className="group grid items-center gap-4 rounded-2xl border bg-card p-5 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md md:grid-cols-[90px_1fr_auto]">
-                <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary/70">{TYPE_LABEL[a.assignmentType]}</div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-xl group-hover:text-primary">{a.title}</h3>
-                    {a.isSecureExam && (
-                      <span className="inline-flex items-center gap-1 rounded-sm border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                        <ShieldCheck className="h-3 w-3" />
-                        {a.timeLimitMinutes ? `${a.timeLimitMinutes} min` : "Seguro"}
-                      </span>
-                    )}
-                    {a.attachmentUrl && <Paperclip className="h-4 w-4 text-muted-foreground" />}
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                    <SubjectTag subject={a.subject} />
-                    <span>{a.dueDate ? `${fmtDate(a.dueDate)} · ${dueLabel(a.dueDate)}` : "Sin fecha límite"}</span>
-                    {(a.questions?.length ?? 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-                        <Clock className="h-3 w-3" /> {a.questions.length} ejercicios
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 md:justify-end">
-                  {a.latestSubmission?.score != null && (
-                    <span className="font-display text-2xl">{a.latestSubmission.score}<span className="text-sm text-muted-foreground">/{a.maxScore}</span></span>
+          {data.map((a, i) => {
+            const access = getAccessStatus({
+              isEnabled: a.isEnabled,
+              availableFrom: a.availableFrom,
+            });
+            return (
+              <Stagger key={a.id} i={i}>
+                <Link
+                  href={`/evaluaciones/${a.id}`}
+                  data-testid={`card-assignment-${a.id}`}
+                  className={cn(
+                    "group grid items-center gap-4 rounded-md border bg-card p-5 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md md:grid-cols-[90px_1fr_auto]",
+                    !isTeacher && !access.unlocked && "opacity-75",
                   )}
-                  <StatusPill status={a.status} />
-                </div>
-              </Link>
-            </Stagger>
-          ))}
+                >
+                  <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary/70">{TYPE_LABEL[a.assignmentType]}</div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-xl font-bold group-hover:text-primary">{a.title}</h3>
+                      {a.isSecureExam && (
+                        <span className="inline-flex items-center gap-1 rounded-sm border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                          <ShieldCheck className="h-3 w-3" />
+                          {a.timeLimitMinutes ? `${a.timeLimitMinutes} min` : "Seguro"}
+                        </span>
+                      )}
+                      {!access.unlocked && (
+                        <span className="inline-flex items-center gap-1 rounded-sm border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                          <Lock className="h-3 w-3" />
+                          {access.reason === "future_date"
+                            ? `Abre ${fmtShort(a.availableFrom)}`
+                            : "Bloqueada"}
+                        </span>
+                      )}
+                      {a.attachmentUrl && <Paperclip className="h-4 w-4 text-muted-foreground" />}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                      <SubjectTag subject={a.subject} />
+                      <span>{a.dueDate ? `${fmtDate(a.dueDate)} · ${dueLabel(a.dueDate)}` : "Sin fecha límite"}</span>
+                      {(a.questions?.length ?? 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                          <Clock className="h-3 w-3" /> {a.questions.length} ejercicios
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4 md:justify-end">
+                    {a.latestSubmission?.score != null && (
+                      <span className="font-mono text-2xl font-bold tabular-nums">{a.latestSubmission.score}<span className="text-sm text-muted-foreground">/{a.maxScore}</span></span>
+                    )}
+                    <StatusPill status={a.status} />
+                  </div>
+                </Link>
+              </Stagger>
+            );
+          })}
         </ul>
       )}
     </div>

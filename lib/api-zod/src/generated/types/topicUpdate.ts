@@ -22,6 +22,9 @@ export interface TopicUpdate {
   attachmentName?: string | null;
   /** @nullable */
   teacherKey?: string | null;
+  isEnabled?: boolean;
+  /** @nullable */
+  availableFrom?: string | null;
   isCompletedByStudent?: boolean;
   orderIndex?: number;
 }

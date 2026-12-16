@@ -132,6 +132,8 @@ router.post("/assignments", async (req, res): Promise<void> => {
       requireFullscreen: parsed.data.requireFullscreen ?? false,
       maxAttempts: parsed.data.maxAttempts ?? null,
       teacherNotes: parsed.data.teacherNotes ?? null,
+      isEnabled: parsed.data.isEnabled ?? false,
+      availableFrom: parsed.data.availableFrom ?? null,
     })
     .returning();
 
@@ -261,6 +263,24 @@ router.post(
 
     if (!assignment) {
       res.status(404).json({ error: "Evaluación no encontrada" });
+      return;
+    }
+
+    const todayIso = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Santo_Domingo",
+    }).format(new Date());
+
+    if (!assignment.isEnabled) {
+      res.status(403).json({
+        error: "Esta evaluación aún no ha sido habilitada por el profesor.",
+      });
+      return;
+    }
+
+    if (assignment.availableFrom && todayIso < assignment.availableFrom) {
+      res.status(403).json({
+        error: `Esta evaluación estará disponible a partir del ${assignment.availableFrom}.`,
+      });
       return;
     }
 

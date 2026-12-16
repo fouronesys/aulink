@@ -80,6 +80,9 @@ export interface Topic {
   attachmentName: string | null;
   /** @nullable */
   teacherKey: string | null;
+  isEnabled: boolean;
+  /** @nullable */
+  availableFrom: string | null;
   isCompletedByStudent: boolean;
   orderIndex: number;
   createdAt: string;
@@ -102,6 +105,9 @@ export interface TopicInput {
   attachmentName?: string | null;
   /** @nullable */
   teacherKey?: string | null;
+  isEnabled?: boolean;
+  /** @nullable */
+  availableFrom?: string | null;
   orderIndex?: number;
 }
 
@@ -121,6 +127,9 @@ export interface TopicUpdate {
   attachmentName?: string | null;
   /** @nullable */
   teacherKey?: string | null;
+  isEnabled?: boolean;
+  /** @nullable */
+  availableFrom?: string | null;
   isCompletedByStudent?: boolean;
   orderIndex?: number;
 }
@@ -148,6 +157,7 @@ export interface StudyPlanItem {
   notes: string | null;
   /** @nullable */
   targetDate: string | null;
+  isEnabled: boolean;
   isCompleted: boolean;
   orderIndex: number;
 }
@@ -160,6 +170,7 @@ export interface StudyPlanModule {
   startDate: string | null;
   /** @nullable */
   endDate: string | null;
+  isEnabled: boolean;
   orderIndex: number;
   items: StudyPlanItem[];
   createdAt: string;
@@ -173,6 +184,7 @@ export interface StudyPlanModuleInput {
   startDate?: string | null;
   /** @nullable */
   endDate?: string | null;
+  isEnabled?: boolean;
   orderIndex?: number;
 }
 
@@ -184,6 +196,7 @@ export interface StudyPlanModuleUpdate {
   startDate?: string | null;
   /** @nullable */
   endDate?: string | null;
+  isEnabled?: boolean;
   orderIndex?: number;
 }
 
@@ -209,6 +222,7 @@ export interface StudyPlanItemInput {
   notes?: string | null;
   /** @nullable */
   targetDate?: string | null;
+  isEnabled?: boolean;
   orderIndex?: number;
 }
 
@@ -234,6 +248,7 @@ export interface StudyPlanItemUpdate {
   notes?: string | null;
   /** @nullable */
   targetDate?: string | null;
+  isEnabled?: boolean;
   isCompleted?: boolean;
   orderIndex?: number;
 }
@@ -405,6 +420,9 @@ export interface Assignment {
   maxAttempts: number | null;
   /** @nullable */
   teacherNotes: string | null;
+  isEnabled: boolean;
+  /** @nullable */
+  availableFrom: string | null;
   status: AssignmentStatus;
   latestSubmission: Submission | null;
   createdAt: string;
@@ -461,6 +479,9 @@ export interface AssignmentInput {
   maxAttempts?: number | null;
   /** @nullable */
   teacherNotes?: string | null;
+  isEnabled?: boolean;
+  /** @nullable */
+  availableFrom?: string | null;
 }
 
 export type AssignmentUpdateAssignmentType = typeof AssignmentUpdateAssignmentType[keyof typeof AssignmentUpdateAssignmentType];
@@ -506,6 +527,9 @@ export interface AssignmentUpdate {
   maxAttempts?: number | null;
   /** @nullable */
   teacherNotes?: string | null;
+  isEnabled?: boolean;
+  /** @nullable */
+  availableFrom?: string | null;
 }
 
 export interface SubmissionInput {

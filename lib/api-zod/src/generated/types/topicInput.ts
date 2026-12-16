@@ -22,5 +22,8 @@ export interface TopicInput {
   attachmentName?: string | null;
   /** @nullable */
   teacherKey?: string | null;
+  isEnabled?: boolean;
+  /** @nullable */
+  availableFrom?: string | null;
   orderIndex?: number;
 }

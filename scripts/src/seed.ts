@@ -1004,10 +1004,28 @@ Rúbrica (25 pts · 5 aspectos de 0 a 5):
 4. Pruebas con evidencias
 5. Explicación y adaptación en directo`;
 
-function addDays(baseIso: string, days: number): string {
-  const d = new Date(`${baseIso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+function generateClassCalendar(
+  startIso: string,
+  count: number,
+): { date: string; dayName: string }[] {
+  const DAY_NAMES: Record<number, string> = {
+    3: "Miércoles",
+    4: "Jueves",
+    6: "Sábado",
+  };
+  const result: { date: string; dayName: string }[] = [];
+  const d = new Date(`${startIso}T12:00:00Z`);
+  while (result.length < count) {
+    const dow = d.getUTCDay();
+    if (DAY_NAMES[dow]) {
+      result.push({
+        date: d.toISOString().slice(0, 10),
+        dayName: DAY_NAMES[dow],
+      });
+    }
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return result;
 }
 
 async function seed() {
@@ -1028,40 +1046,73 @@ async function seed() {
     }
   }
 
-  // Start date: Wednesday, December 16, 2026 (matches current calendar)
-  const blockStart = "2026-12-16";
+  // Today (Wednesday, Dec 16, 2026): Intro & diagnostic evaluation completed.
+  // Class 01 starts tomorrow, Thursday Dec 17, 2026 on a strict Wed / Thu / Sat cadence.
+  const introDate = "2026-12-16";
+  const calendar = generateClassCalendar("2026-12-17", 36);
 
-  // 1. Insert 12 weekly topics
+  // 1. Insert Intro topic (enabled & completed today) + 12 weekly topics (disabled until teacher enables)
+  const [introTopic] = await db
+    .insert(topicsTable)
+    .values({
+      title: "Sesión 00 · Introducción y evaluación diagnóstica",
+      subject: "C# · Papel",
+      summary:
+        "Introducción a los conceptos iniciales de programación y evaluación diagnóstica («El aventurero y el tesoro»).",
+      content: `## Punto de partida\n\nEn esta sesión introductoria revisamos los conceptos iniciales de programación (variables, seguimiento de estado paso a paso y lógica básica) y realizamos la evaluación diagnóstica.\n\n## Estado registrado\nEl diagnóstico inicial queda registrado como superado, sin sumarlo a la nota del bloque. A partir de mañana jueves comienza la Semana 01 del bloque de 12 semanas (clases los miércoles, jueves y sábados).`,
+      objectives: [
+        "Comprender cómo funciona el seguimiento de estado en papel",
+        "Completar la evaluación diagnóstica inicial sin presión de nota",
+        "Preparar el cuaderno y el ritmo de trabajo de 3 clases semanales",
+      ],
+      readingTimeMinutes: 10,
+      teacherKey:
+        "Diagnóstico «El aventurero y el tesoro» superado el miércoles 16 de diciembre. Ya sigue cambios de estado en papel; el bloque 01 evalúa si formula reglas y depura código propio.",
+      isEnabled: true,
+      availableFrom: introDate,
+      isCompletedByStudent: true,
+      orderIndex: 0,
+    })
+    .returning();
+
   const insertedTopics = await db
     .insert(topicsTable)
     .values(
-      WEEKS.map((w) => ({
-        title: w.title,
-        subject: w.subject,
-        summary: w.summary,
-        content: buildTopicContent(w),
-        objectives: w.objectives,
-        readingTimeMinutes: 15,
-        teacherKey: buildTopicTeacherKey(w),
-        isCompletedByStudent: false,
-        orderIndex: w.week,
-      })),
+      WEEKS.map((w, wIdx) => {
+        const firstClassDate = calendar[wIdx * 3].date;
+        return {
+          title: w.title,
+          subject: w.subject,
+          summary: w.summary,
+          content: buildTopicContent(w),
+          objectives: w.objectives,
+          readingTimeMinutes: 15,
+          teacherKey: buildTopicTeacherKey(w),
+          isEnabled: false,
+          availableFrom: firstClassDate,
+          isCompletedByStudent: false,
+          orderIndex: w.week,
+        };
+      }),
     )
     .returning();
 
   const topicByWeek = new Map<number, number>();
   insertedTopics.forEach((t, idx) => topicByWeek.set(WEEKS[idx].week, t.id));
 
-  // 2. Insert 12 weekly practice sheets + 3 secure exams + 1 final project
-  const weeklyAssignmentRows = WEEKS.map((w) => {
-    const satDate = addDays(blockStart, (w.week - 1) * 7 + 3);
+  // 2. Insert 12 weekly practice sheets + 3 secure exams + 1 final project (all disabled until enabled by teacher)
+  const weeklyAssignmentRows = WEEKS.map((w, wIdx) => {
+    const firstClassDate = calendar[wIdx * 3].date;
+    const thirdClassDate = calendar[wIdx * 3 + 2].date;
     return {
       title: `Ficha Semana ${String(w.week).padStart(2, "0")} · ${w.title.split("· ")[1]}`,
       subject: w.subject,
       description: `${w.summary}\n\nCompleta los ejercicios directamente en la plataforma y/o adjunta evidencias (foto de tu cuaderno, captura de consola o archivo .cs).\n\n${w.evidenceNote}`,
       assignmentType: "practica",
       topicId: topicByWeek.get(w.week) ?? null,
-      dueDate: satDate,
+      dueDate: thirdClassDate,
+      availableFrom: firstClassDate,
+      isEnabled: false,
       maxScore: 10,
       questions: buildWeeklyQuestions(w),
       timeLimitMinutes: null,
@@ -1073,6 +1124,12 @@ async function seed() {
     };
   });
 
+  const examADate = calendar[11].date; // Class 12
+  const examBDate = calendar[23].date; // Class 24
+  const examCDate = calendar[34].date; // Class 35
+  const projectStartDate = calendar[24].date; // Class 25 (Week 9)
+  const projectDueDate = calendar[35].date; // Class 36 (Week 12)
+
   const examRows = [
     {
       title: "Examen A · Decisiones",
@@ -1081,7 +1138,9 @@ async function seed() {
         "Evaluación del cierre de Semanas 1–4. 45 minutos · 20 puntos por pregunta (100 pts en total). Resuelve individualmente y escribe tu razonamiento incluso si dudas de la sintaxis.",
       assignmentType: "examen",
       topicId: topicByWeek.get(4) ?? null,
-      dueDate: addDays(blockStart, 3 * 7 + 3),
+      dueDate: examADate,
+      availableFrom: examADate,
+      isEnabled: false,
       maxScore: 100,
       questions: EXAM_A_QUESTIONS,
       timeLimitMinutes: 45,
@@ -1099,7 +1158,9 @@ async function seed() {
         "Evaluación del cierre de Semanas 5–8. 45 minutos · 20 puntos por pregunta (100 pts en total). Combina un recorrido y un método; realiza primero la predicción y luego comprueba tu código en C#.",
       assignmentType: "examen",
       topicId: topicByWeek.get(8) ?? null,
-      dueDate: addDays(blockStart, 7 * 7 + 3),
+      dueDate: examBDate,
+      availableFrom: examBDate,
+      isEnabled: false,
       maxScore: 100,
       questions: EXAM_B_QUESTIONS,
       timeLimitMinutes: 45,
@@ -1117,7 +1178,9 @@ async function seed() {
         "Evaluación de transferencia en Semana 12. 45 minutos · 20 puntos por pregunta (100 pts en total). Trabaja sin consultar el proyecto, justifica tus decisiones y muestra el resultado incluso en casos de fallo.",
       assignmentType: "examen",
       topicId: topicByWeek.get(12) ?? null,
-      dueDate: addDays(blockStart, 11 * 7 + 1),
+      dueDate: examCDate,
+      availableFrom: examCDate,
+      isEnabled: false,
       maxScore: 100,
       questions: EXAM_C_QUESTIONS,
       timeLimitMinutes: 45,
@@ -1135,7 +1198,9 @@ async function seed() {
         "Tu misión es encender el faro completando una ruta de tres etapas con costes { 2, 4, 3 } empezando con 10 unidades de energía. Cada clic intenta recorrer una sola etapa. Entrega tu tabla de predicciones vs. observado, el código Viaje.cs y las evidencias (boceto, capturas o .zip).",
       assignmentType: "proyecto",
       topicId: topicByWeek.get(9) ?? null,
-      dueDate: addDays(blockStart, 11 * 7 + 3),
+      dueDate: projectDueDate,
+      availableFrom: projectStartDate,
+      isEnabled: false,
       maxScore: 25,
       questions: PROJECT_QUESTIONS,
       timeLimitMinutes: null,
@@ -1161,18 +1226,32 @@ async function seed() {
   const examCId = insertedAssignments[WEEKS.length + 2].id;
   const projectId = insertedAssignments[WEEKS.length + 3].id;
 
-  // 3. Insert 12 weekly modules and their 36 classes + weekly sheet / exam links
+  // 3. Insert Module 00 (Intro today, enabled & completed) + 12 weekly modules (disabled until enabled)
+  const [introModule] = await db
+    .insert(studyPlanModulesTable)
+    .values({
+      title: "Sesión 00 · Introducción y evaluación diagnóstica",
+      description:
+        "Miércoles 16 de diciembre · Introducción a conceptos iniciales y diagnóstico completado.",
+      startDate: introDate,
+      endDate: introDate,
+      isEnabled: true,
+      orderIndex: 0,
+    })
+    .returning();
+
   const insertedModules = await db
     .insert(studyPlanModulesTable)
     .values(
-      WEEKS.map((w) => {
-        const start = addDays(blockStart, (w.week - 1) * 7);
-        const end = addDays(blockStart, (w.week - 1) * 7 + 3);
+      WEEKS.map((w, wIdx) => {
+        const start = calendar[wIdx * 3].date;
+        const end = calendar[wIdx * 3 + 2].date;
         return {
           title: w.title,
           description: `${w.phase} · ${w.evidenceNote}`,
           startDate: start,
           endDate: end,
+          isEnabled: false,
           orderIndex: w.week,
         };
       }),
@@ -1187,18 +1266,31 @@ async function seed() {
     assignmentId: number | null;
     notes: string | null;
     targetDate: string | null;
+    isEnabled: boolean;
     isCompleted: boolean;
     orderIndex: number;
-  }[] = [];
+  }[] = [
+    {
+      moduleId: introModule.id,
+      title: "Introducción a conceptos iniciales y evaluación diagnóstica",
+      itemType: "topic",
+      topicId: introTopic.id,
+      assignmentId: null,
+      notes: "Diagnóstico completado en la sesión del miércoles 16 de diciembre.",
+      targetDate: introDate,
+      isEnabled: true,
+      isCompleted: true,
+      orderIndex: 1,
+    },
+  ];
 
   WEEKS.forEach((w, idx) => {
     const mod = insertedModules[idx];
-    const baseOffset = (w.week - 1) * 7;
-    const dayOffsets = [0, 1, 3]; // Miércoles (+0), Jueves (+1), Sábado (+3)
     const topicId = topicByWeek.get(w.week) ?? null;
     const sheetId = weeklyAssignByWeek.get(w.week) ?? null;
 
     w.classes.forEach((c, cIdx) => {
+      const slot = calendar[idx * 3 + cIdx];
       const isExamClass =
         (w.hasExam === "A" && c.num === "12") ||
         (w.hasExam === "B" && c.num === "24") ||
@@ -1216,17 +1308,19 @@ async function seed() {
 
       planItemsToInsert.push({
         moduleId: mod.id,
-        title: `Clase ${c.num} (${c.day}) · ${c.title}`,
+        title: `Clase ${c.num} (${slot.dayName}) · ${c.title}`,
         itemType: linkedExamId ? "assignment" : "topic",
         topicId: linkedExamId ? null : topicId,
         assignmentId: linkedExamId,
         notes: c.practice,
-        targetDate: addDays(blockStart, baseOffset + dayOffsets[cIdx]),
+        targetDate: slot.date,
+        isEnabled: false,
         isCompleted: false,
         orderIndex: cIdx + 1,
       });
     });
 
+    const lastClassDate = calendar[idx * 3 + 2].date;
     planItemsToInsert.push({
       moduleId: mod.id,
       title: `Entregar Ficha Semana ${String(w.week).padStart(2, "0")} (ejercicios + evidencias)`,
@@ -1234,7 +1328,8 @@ async function seed() {
       topicId: null,
       assignmentId: sheetId,
       notes: `Ampliación opcional: ${w.extension}`,
-      targetDate: addDays(blockStart, baseOffset + 3),
+      targetDate: lastClassDate,
+      isEnabled: false,
       isCompleted: false,
       orderIndex: 4,
     });
@@ -1243,7 +1338,7 @@ async function seed() {
   await db.insert(studyPlanItemsTable).values(planItemsToInsert);
 
   console.log(
-    `Aulink Bloque 01 seed completed: ${insertedTopics.length} temas, ${insertedModules.length} semanas, ${planItemsToInsert.length} hitos, ${insertedAssignments.length} evaluaciones.`,
+    `Aulink Bloque 01 seed completed: ${insertedTopics.length + 1} temas, ${insertedModules.length + 1} módulos, ${planItemsToInsert.length} hitos, ${insertedAssignments.length} evaluaciones.`,
   );
   process.exit(0);
 }

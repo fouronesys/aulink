@@ -213,6 +213,8 @@ export const GetDashboardSummaryResponse = zod.object({
   "requireFullscreen": zod.boolean(),
   "maxAttempts": zod.int().nullable(),
   "teacherNotes": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
@@ -308,6 +310,8 @@ export const ListTopicsResponseItem = zod.object({
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
   "teacherKey": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -337,6 +341,8 @@ export const CreateTopicBody = zod.object({
   "attachmentUrl": zod.string().nullish(),
   "attachmentName": zod.string().nullish(),
   "teacherKey": zod.string().nullish(),
+  "isEnabled": zod.boolean().optional(),
+  "availableFrom": zod.string().nullish(),
   "orderIndex": zod.int().optional()
 })
 
@@ -351,6 +357,8 @@ export const CreateTopicResponse = zod.object({
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
   "teacherKey": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -376,6 +384,8 @@ export const GetTopicResponse = zod.object({
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
   "teacherKey": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -408,6 +418,8 @@ export const UpdateTopicBody = zod.object({
   "attachmentUrl": zod.string().nullish(),
   "attachmentName": zod.string().nullish(),
   "teacherKey": zod.string().nullish(),
+  "isEnabled": zod.boolean().optional(),
+  "availableFrom": zod.string().nullish(),
   "isCompletedByStudent": zod.boolean().optional(),
   "orderIndex": zod.int().optional()
 })
@@ -423,6 +435,8 @@ export const UpdateTopicResponse = zod.object({
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
   "teacherKey": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -458,6 +472,8 @@ export const ToggleTopicCompleteResponse = zod.object({
   "attachmentUrl": zod.string().nullable(),
   "attachmentName": zod.string().nullable(),
   "teacherKey": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "isCompletedByStudent": zod.boolean(),
   "orderIndex": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -474,6 +490,7 @@ export const ListStudyPlanModulesResponseItem = zod.object({
   "description": zod.string(),
   "startDate": zod.string().nullable(),
   "endDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "orderIndex": zod.int(),
   "items": zod.array(zod.object({
   "id": zod.int(),
@@ -484,6 +501,7 @@ export const ListStudyPlanModulesResponseItem = zod.object({
   "assignmentId": zod.int().nullable(),
   "notes": zod.string().nullable(),
   "targetDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "isCompleted": zod.boolean(),
   "orderIndex": zod.int()
 })),
@@ -504,6 +522,7 @@ export const CreateStudyPlanModuleBody = zod.object({
   "description": zod.string().optional(),
   "startDate": zod.string().nullish(),
   "endDate": zod.string().nullish(),
+  "isEnabled": zod.boolean().optional(),
   "orderIndex": zod.int().optional()
 })
 
@@ -513,6 +532,7 @@ export const CreateStudyPlanModuleResponse = zod.object({
   "description": zod.string(),
   "startDate": zod.string().nullable(),
   "endDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "orderIndex": zod.int(),
   "items": zod.array(zod.object({
   "id": zod.int(),
@@ -523,6 +543,7 @@ export const CreateStudyPlanModuleResponse = zod.object({
   "assignmentId": zod.int().nullable(),
   "notes": zod.string().nullable(),
   "targetDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "isCompleted": zod.boolean(),
   "orderIndex": zod.int()
 })),
@@ -546,6 +567,7 @@ export const UpdateStudyPlanModuleBody = zod.object({
   "description": zod.string().optional(),
   "startDate": zod.string().nullish(),
   "endDate": zod.string().nullish(),
+  "isEnabled": zod.boolean().optional(),
   "orderIndex": zod.int().optional()
 })
 
@@ -555,6 +577,7 @@ export const UpdateStudyPlanModuleResponse = zod.object({
   "description": zod.string(),
   "startDate": zod.string().nullable(),
   "endDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "orderIndex": zod.int(),
   "items": zod.array(zod.object({
   "id": zod.int(),
@@ -565,6 +588,7 @@ export const UpdateStudyPlanModuleResponse = zod.object({
   "assignmentId": zod.int().nullable(),
   "notes": zod.string().nullable(),
   "targetDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "isCompleted": zod.boolean(),
   "orderIndex": zod.int()
 })),
@@ -600,6 +624,7 @@ export const CreateStudyPlanItemBody = zod.object({
   "assignmentId": zod.int().nullish(),
   "notes": zod.string().nullish(),
   "targetDate": zod.string().nullish(),
+  "isEnabled": zod.boolean().optional(),
   "orderIndex": zod.int().optional()
 })
 
@@ -612,6 +637,7 @@ export const CreateStudyPlanItemResponse = zod.object({
   "assignmentId": zod.int().nullable(),
   "notes": zod.string().nullable(),
   "targetDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "isCompleted": zod.boolean(),
   "orderIndex": zod.int()
 })
@@ -635,6 +661,7 @@ export const UpdateStudyPlanItemBody = zod.object({
   "assignmentId": zod.int().nullish(),
   "notes": zod.string().nullish(),
   "targetDate": zod.string().nullish(),
+  "isEnabled": zod.boolean().optional(),
   "isCompleted": zod.boolean().optional(),
   "orderIndex": zod.int().optional()
 })
@@ -648,6 +675,7 @@ export const UpdateStudyPlanItemResponse = zod.object({
   "assignmentId": zod.int().nullable(),
   "notes": zod.string().nullable(),
   "targetDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "isCompleted": zod.boolean(),
   "orderIndex": zod.int()
 })
@@ -679,6 +707,7 @@ export const ToggleStudyPlanItemResponse = zod.object({
   "assignmentId": zod.int().nullable(),
   "notes": zod.string().nullable(),
   "targetDate": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
   "isCompleted": zod.boolean(),
   "orderIndex": zod.int()
 })
@@ -722,6 +751,8 @@ export const ListAssignmentsResponseItem = zod.object({
   "requireFullscreen": zod.boolean(),
   "maxAttempts": zod.int().nullable(),
   "teacherNotes": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
@@ -798,7 +829,9 @@ export const CreateAssignmentBody = zod.object({
   "blockCopyPaste": zod.boolean().optional(),
   "requireFullscreen": zod.boolean().optional(),
   "maxAttempts": zod.int().min(createAssignmentBodyMaxAttemptsMin).nullish(),
-  "teacherNotes": zod.string().nullish()
+  "teacherNotes": zod.string().nullish(),
+  "isEnabled": zod.boolean().optional(),
+  "availableFrom": zod.string().nullish()
 })
 
 export const createAssignmentResponseQuestionsItemPointsMin = 0;
@@ -830,6 +863,8 @@ export const CreateAssignmentResponse = zod.object({
   "requireFullscreen": zod.boolean(),
   "maxAttempts": zod.int().nullable(),
   "teacherNotes": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
@@ -902,6 +937,8 @@ export const GetAssignmentResponse = zod.object({
   "requireFullscreen": zod.boolean(),
   "maxAttempts": zod.int().nullable(),
   "teacherNotes": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),
@@ -1012,7 +1049,9 @@ export const UpdateAssignmentBody = zod.object({
   "blockCopyPaste": zod.boolean().optional(),
   "requireFullscreen": zod.boolean().optional(),
   "maxAttempts": zod.int().min(updateAssignmentBodyMaxAttemptsMin).nullish(),
-  "teacherNotes": zod.string().nullish()
+  "teacherNotes": zod.string().nullish(),
+  "isEnabled": zod.boolean().optional(),
+  "availableFrom": zod.string().nullish()
 })
 
 export const updateAssignmentResponseQuestionsItemPointsMin = 0;
@@ -1044,6 +1083,8 @@ export const UpdateAssignmentResponse = zod.object({
   "requireFullscreen": zod.boolean(),
   "maxAttempts": zod.int().nullable(),
   "teacherNotes": zod.string().nullable(),
+  "isEnabled": zod.boolean(),
+  "availableFrom": zod.string().nullable(),
   "status": zod.enum(['pendiente', 'entregada', 'calificada']),
   "latestSubmission": zod.union([zod.object({
   "id": zod.int(),

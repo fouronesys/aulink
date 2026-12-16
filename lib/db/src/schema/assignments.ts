@@ -58,6 +58,8 @@ export const assignmentsTable = pgTable("assignments", {
   requireFullscreen: boolean("require_fullscreen").notNull().default(false),
   maxAttempts: integer("max_attempts"),
   teacherNotes: text("teacher_notes"),
+  isEnabled: boolean("is_enabled").notNull().default(false),
+  availableFrom: date("available_from", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
