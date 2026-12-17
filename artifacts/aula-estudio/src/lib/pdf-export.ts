@@ -17,15 +17,52 @@ function escapeHtml(raw: string): string {
 }
 
 function formatInline(text: string): string {
-  const parts = text.split(/(`[^`]+`)/g);
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts
     .map((part) => {
       if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
         return `<code class="inline-code">${escapeHtml(part.slice(1, -1))}</code>`;
       }
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+        return `<strong>${escapeHtml(part.slice(2, -2))}</strong>`;
+      }
       return escapeHtml(part);
     })
     .join("");
+}
+
+function splitMarkdownBlocks(content: string): string[] {
+  const lines = content.split("\n");
+  const blocks: string[] = [];
+  let cur: string[] = [];
+  let inCode = false;
+  const flush = () => {
+    const joined = cur.join("\n").trim();
+    if (joined) blocks.push(joined);
+    cur = [];
+  };
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      if (!inCode) {
+        flush();
+        inCode = true;
+        cur.push(line);
+      } else {
+        cur.push(line);
+        flush();
+        inCode = false;
+      }
+      continue;
+    }
+    if (inCode) {
+      cur.push(line);
+      continue;
+    }
+    if (line.trim() === "") flush();
+    else cur.push(line);
+  }
+  flush();
+  return blocks;
 }
 
 function isMarkdownTable(block: string): boolean {
@@ -78,9 +115,16 @@ function renderRichTextHtml(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return `<p class="muted">(Sin respuesta)</p>`;
 
-  const blocks = trimmed.split(/\n\s*\n/).filter(Boolean);
+  const blocks = splitMarkdownBlocks(trimmed);
   return blocks
     .map((block) => {
+      if (block.startsWith("```")) {
+        const lines = block.split("\n");
+        const code = lines
+          .slice(1, lines[lines.length - 1]?.trim() === "```" ? -1 : undefined)
+          .join("\n");
+        return `<pre class="answer-code" style="margin:6pt 0;padding:7pt 9pt;border:0.6pt solid #d4d4d0;background:#ffffff">${escapeHtml(code)}</pre>`;
+      }
       if (isMarkdownTable(block)) {
         return renderMarkdownTableHtml(block);
       }
@@ -93,7 +137,7 @@ function renderTopicContentHtml(
   content: string,
   lockedClassNums?: Set<string>,
 ): string {
-  const blocks = content.split(/\n\s*\n/).filter(Boolean);
+  const blocks = splitMarkdownBlocks(content);
   const out: string[] = [];
   let skipLocked = false;
 
@@ -137,7 +181,23 @@ function renderTopicContentHtml(
 
     if (skipLocked) continue;
 
-    if (isMarkdownTable(block)) {
+    if (block.startsWith("```")) {
+      const lines = block.split("\n");
+      const code = lines
+        .slice(1, lines[lines.length - 1]?.trim() === "```" ? -1 : undefined)
+        .join("\n");
+      out.push(
+        `<pre class="answer-code" style="margin:6pt 0 8pt 0;padding:8pt 10pt;border:0.75pt solid #d4d4d0;background:#fafaf8">${escapeHtml(code)}</pre>`,
+      );
+    } else if (block.startsWith("> ")) {
+      const quoteBody = block
+        .split("\n")
+        .map((l) => l.replace(/^>\s?/, ""))
+        .join("\n");
+      out.push(
+        `<div class="teacher-key-box" style="margin:6pt 0 8pt 0">${formatInline(quoteBody).replace(/\n/g, "<br/>")}</div>`,
+      );
+    } else if (isMarkdownTable(block)) {
       out.push(renderMarkdownTableHtml(block));
     } else {
       out.push(
@@ -728,9 +788,39 @@ export function exportAssignmentBlankPdf(
           .map((q, idx) => {
             const num = String(idx + 1).padStart(2, "0");
             const workspace =
-              q.inputType === "code"
-                ? `<div class="code-box">${Array.from({ length: 10 }, (_, line) => `<div class="code-line">${String(line + 1).padStart(2, "0")}</div>`).join("")}</div>`
-                : `<div class="writing-lines">${Array.from({ length: 7 }, () => `<div class="writing-line"></div>`).join("")}</div>`;
+              q.fields && q.fields.length > 0
+                ? q.fields
+                    .map((f) => {
+                      const lbl = `<p class="prose-p" style="margin:8pt 0 4pt 0;font-weight:600;font-size:9.2pt">${formatInline(f.label)}</p>`;
+                      if (f.kind === "table" && f.columns?.length && f.rowLabels?.length) {
+                        const ths = f.columns.map((c) => `<th>${escapeHtml(c)}</th>`).join("");
+                        const trs = f.rowLabels
+                          .map(
+                            (r) =>
+                              `<tr><td style="font-weight:600;background:#fafaf8">${escapeHtml(r)}</td>${f.columns!
+                                .slice(1)
+                                .map(() => `<td style="height:20pt"></td>`)
+                                .join("")}</tr>`,
+                          )
+                          .join("");
+                        return `${lbl}<table class="data-table"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+                      }
+                      if (f.kind === "select" && f.options?.length) {
+                        const opts = f.options
+                          .map((o) => `<span style="margin-right:12pt;font-family:'JetBrains Mono',monospace;font-size:8.5pt">&#9744; ${escapeHtml(o)}</span>`)
+                          .join("");
+                        return `${lbl}<div style="margin:4pt 0 6pt 0">${opts}</div>`;
+                      }
+                      if (f.kind === "code") {
+                        return `${lbl}<div class="code-box">${Array.from({ length: 7 }, (_, line) => `<div class="code-line">${String(line + 1).padStart(2, "0")}</div>`).join("")}</div>`;
+                      }
+                      const lineCount = f.kind === "long_text" ? 4 : 1;
+                      return `${lbl}<div class="writing-lines">${Array.from({ length: lineCount }, () => `<div class="writing-line"></div>`).join("")}</div>`;
+                    })
+                    .join("\n")
+                : q.inputType === "code"
+                  ? `<div class="code-box">${Array.from({ length: 10 }, (_, line) => `<div class="code-line">${String(line + 1).padStart(2, "0")}</div>`).join("")}</div>`
+                  : `<div class="writing-lines">${Array.from({ length: 7 }, () => `<div class="writing-line"></div>`).join("")}</div>`;
 
             const keyHtml =
               options.includeTeacherKey && q.teacherKey
@@ -834,7 +924,11 @@ export function exportSubmissionPdf(
       .map((item: SubmissionAnswer, idx: number) => {
         const q = qMap.get(item.questionId);
         const num = String(idx + 1).padStart(2, "0");
-        const isCode = q?.inputType === "code";
+        const hasStructuredSyntax =
+          item.answer.includes("```") ||
+          item.answer.includes("**") ||
+          item.answer.includes("| ---");
+        const isCode = q?.inputType === "code" && !hasStructuredSyntax;
         const body = isCode
           ? `<pre class="answer-code">${escapeHtml(item.answer.trim() || "(Sin respuesta)")}</pre>`
           : renderRichTextHtml(item.answer);

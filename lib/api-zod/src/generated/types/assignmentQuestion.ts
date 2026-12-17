@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AssignmentQuestionInputType } from './assignmentQuestionInputType';
+import type { QuestionField } from './questionField';
 
 export interface AssignmentQuestion {
   id: string;
@@ -16,4 +17,5 @@ export interface AssignmentQuestion {
   inputType: AssignmentQuestionInputType;
   /** @nullable */
   teacherKey?: string | null;
+  fields?: QuestionField[];
 }

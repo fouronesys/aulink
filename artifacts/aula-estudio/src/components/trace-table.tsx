@@ -47,7 +47,54 @@ function parseMarkdownTableBlock(block: string): TraceTableData {
   return { headers, rows };
 }
 
-/** Renders student text answers cleanly, turning any Markdown trace tables into crisp HTML tables. */
+function splitAnswerBlocks(text: string): string[] {
+  const lines = text.split("\n");
+  const blocks: string[] = [];
+  let cur: string[] = [];
+  let inCode = false;
+  const flush = () => {
+    const joined = cur.join("\n").trim();
+    if (joined) blocks.push(joined);
+    cur = [];
+  };
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      if (!inCode) {
+        flush();
+        inCode = true;
+        cur.push(line);
+      } else {
+        cur.push(line);
+        flush();
+        inCode = false;
+      }
+      continue;
+    }
+    if (inCode) {
+      cur.push(line);
+      continue;
+    }
+    if (line.trim() === "") flush();
+    else cur.push(line);
+  }
+  flush();
+  return blocks;
+}
+
+function renderBoldInline(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((p, idx) =>
+    p.startsWith("**") && p.endsWith("**") && p.length > 4 ? (
+      <strong key={idx} className="font-semibold text-foreground">
+        {p.slice(2, -2)}
+      </strong>
+    ) : (
+      p
+    ),
+  );
+}
+
+/** Renders student text answers cleanly, turning Markdown tables, bold labels, and code blocks into crisp views. */
 export function AnswerContentView({
   text,
   isCode = false,
@@ -60,7 +107,10 @@ export function AnswerContentView({
     return <p className="text-xs italic text-muted-foreground">(Sin respuesta)</p>;
   }
 
-  if (isCode) {
+  const hasStructuredSyntax =
+    trimmed.includes("```") || trimmed.includes("**") || trimmed.includes("| ---");
+
+  if (isCode && !hasStructuredSyntax) {
     return (
       <pre className="whitespace-pre-wrap break-words rounded-sm bg-card p-2.5 font-mono text-xs leading-relaxed text-foreground">
         {trimmed}
@@ -68,10 +118,24 @@ export function AnswerContentView({
     );
   }
 
-  const blocks = trimmed.split(/\n\s*\n/).filter(Boolean);
+  const blocks = splitAnswerBlocks(trimmed);
   return (
     <div className="space-y-2.5">
       {blocks.map((block, i) => {
+        if (block.startsWith("```")) {
+          const lines = block.split("\n");
+          const codeBody = lines
+            .slice(1, lines[lines.length - 1]?.trim() === "```" ? -1 : undefined)
+            .join("\n");
+          return (
+            <pre
+              key={i}
+              className="overflow-x-auto whitespace-pre-wrap break-words rounded-sm border border-border bg-card p-2.5 font-mono text-xs leading-relaxed text-foreground"
+            >
+              {codeBody}
+            </pre>
+          );
+        }
         if (isMarkdownTableBlock(block)) {
           const table = parseMarkdownTableBlock(block);
           return (
@@ -106,7 +170,7 @@ export function AnswerContentView({
             key={i}
             className="whitespace-pre-wrap break-words rounded-sm bg-card p-2.5 text-sm leading-relaxed text-foreground"
           >
-            {block}
+            {renderBoldInline(block)}
           </p>
         );
       })}

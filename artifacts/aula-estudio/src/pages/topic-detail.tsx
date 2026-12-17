@@ -20,27 +20,74 @@ import { useRole, useInvalidateAll, fmtDate, getAccessStatus } from "@/lib/app";
 import { exportTopicPdf } from "@/lib/pdf-export";
 import NotFound from "@/pages/not-found";
 
-function renderInlineCode(text: string) {
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, idx) =>
-    part.startsWith("`") && part.endsWith("`") ? (
-      <code
-        key={idx}
-        className="rounded-sm border border-border bg-secondary px-1.5 py-0.5 font-mono text-[0.88em] text-foreground"
-      >
-        {part.slice(1, -1)}
-      </code>
-    ) : (
-      part
-    ),
-  );
+function renderInlineFormatted(text: string) {
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded-sm border border-border bg-secondary px-1.5 py-0.5 font-mono text-[0.88em] text-foreground"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-foreground">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
+function splitLessonChunks(content: string): string[] {
+  const lines = content.split("\n");
+  const chunks: string[] = [];
+  let current: string[] = [];
+  let inCodeFence = false;
+
+  const flush = () => {
+    const joined = current.join("\n").trim();
+    if (joined) chunks.push(joined);
+    current = [];
+  };
+
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      if (!inCodeFence) {
+        flush();
+        inCodeFence = true;
+        current.push(line);
+      } else {
+        current.push(line);
+        flush();
+        inCodeFence = false;
+      }
+      continue;
+    }
+    if (inCodeFence) {
+      current.push(line);
+      continue;
+    }
+    if (line.trim() === "") {
+      flush();
+    } else {
+      current.push(line);
+    }
+  }
+  flush();
+  return chunks;
 }
 
 function renderLessonBlocks(
   content: string,
   classAccessByNum?: Map<string, { unlocked: boolean; label: string }>,
 ) {
-  const blocks = content.split(/\n\s*\n/).filter(Boolean);
+  const blocks = splitLessonChunks(content);
   const out: React.ReactNode[] = [];
   let skipLockedClassBody = false;
 
@@ -55,9 +102,9 @@ function renderLessonBlocks(
       out.push(
         <div key={i}>
           <h2 className="mt-8 mb-3 border-b border-border pb-2 font-display text-2xl font-bold text-foreground">
-            {renderInlineCode(firstLine.slice(3))}
+            {renderInlineFormatted(firstLine.slice(3))}
           </h2>
-          {rest && <p className="whitespace-pre-line">{renderInlineCode(rest)}</p>}
+          {rest && <p className="whitespace-pre-line">{renderInlineFormatted(rest)}</p>}
         </div>,
       );
       return;
@@ -86,10 +133,10 @@ function renderLessonBlocks(
       skipLockedClassBody = false;
       out.push(
         <div key={i}>
-          <h3 className="mt-6 mb-2 font-display text-lg font-bold text-foreground">
-            {renderInlineCode(headingText)}
+          <h3 className="mt-8 mb-2.5 border-l-2 border-accent pl-3 font-display text-lg font-bold text-foreground">
+            {renderInlineFormatted(headingText)}
           </h3>
-          {rest && <p className="whitespace-pre-line">{renderInlineCode(rest)}</p>}
+          {rest && <p className="whitespace-pre-line">{renderInlineFormatted(rest)}</p>}
         </div>,
       );
       return;
@@ -97,9 +144,51 @@ function renderLessonBlocks(
 
     if (skipLockedClassBody) return;
 
+    if (trimmed.startsWith("```")) {
+      const codeLines = trimmed.split("\n");
+      const lang = codeLines[0].replace(/^```/, "").trim();
+      const body = codeLines
+        .slice(1, codeLines[codeLines.length - 1]?.trim() === "```" ? -1 : undefined)
+        .join("\n");
+      out.push(
+        <div key={i} className="my-3 overflow-hidden rounded-md border border-border bg-[#121417] text-[#f4f4f0]">
+          {lang && (
+            <div className="border-b border-white/10 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-white/60">
+              Ejemplo · {lang}
+            </div>
+          )}
+          <pre className="overflow-x-auto p-3.5 font-mono text-xs leading-relaxed">
+            <code>{body}</code>
+          </pre>
+        </div>,
+      );
+      return;
+    }
+
+    if (trimmed.startsWith("> ")) {
+      const quoteBody = trimmed
+        .split("\n")
+        .map((l) => l.replace(/^>\s?/, ""))
+        .join("\n");
+      const isWarning = quoteBody.startsWith("**Error frecuente") || quoteBody.startsWith("Error frecuente");
+      out.push(
+        <div
+          key={i}
+          className={
+            isWarning
+              ? "my-3 rounded-md border border-accent/35 bg-accent/[0.06] px-4 py-3 text-sm leading-relaxed text-foreground"
+              : "my-3 rounded-md border border-border bg-secondary/50 px-4 py-3 text-sm leading-relaxed text-foreground"
+          }
+        >
+          <p className="whitespace-pre-line">{renderInlineFormatted(quoteBody)}</p>
+        </div>,
+      );
+      return;
+    }
+
     out.push(
-      <p key={i} className="whitespace-pre-line">
-        {renderInlineCode(trimmed)}
+      <p key={i} className="my-2.5 whitespace-pre-line">
+        {renderInlineFormatted(trimmed)}
       </p>,
     );
   });

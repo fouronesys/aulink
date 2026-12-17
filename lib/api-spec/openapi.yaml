@@ -1248,6 +1248,38 @@ components:
         orderIndex:
           type: integer
 
+    QuestionField:
+      type: object
+      required: [id, label, kind]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [short_text, number, select, code, table, long_text]
+        placeholder:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        columns:
+          type: array
+          items:
+            type: string
+        rowLabels:
+          type: array
+          items:
+            type: string
+        cellOptions:
+          type: array
+          items:
+            type: string
+        helperText:
+          type: string
+
     AssignmentQuestion:
       type: object
       required: [id, title, prompt, points, inputType]
@@ -1266,6 +1298,10 @@ components:
           enum: [text, code]
         teacherKey:
           type: [string, "null"]
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionField"
 
     SubmissionAnswer:
       type: object

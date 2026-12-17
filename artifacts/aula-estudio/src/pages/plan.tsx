@@ -599,7 +599,7 @@ export default function Plan() {
                         Módulo
                       </p>
                       <p className="font-mono text-4xl font-bold leading-none tracking-tight text-foreground md:mt-1 md:text-5xl">
-                        {String(i + 1).padStart(2, "0")}
+                        {String(m.orderIndex).padStart(2, "0")}
                       </p>
                     </div>
                     {(m.startDate || m.endDate) && (

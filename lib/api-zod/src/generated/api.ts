@@ -206,7 +206,18 @@ export const GetDashboardSummaryResponse = zod.object({
   "prompt": zod.string(),
   "points": zod.int().min(getDashboardSummaryResponseUpcomingAssignmentsItemQuestionsItemPointsMin),
   "inputType": zod.enum(['text', 'code']),
-  "teacherKey": zod.string().nullish()
+  "teacherKey": zod.string().nullish(),
+  "fields": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "kind": zod.enum(['short_text', 'number', 'select', 'code', 'table', 'long_text']),
+  "placeholder": zod.string().optional(),
+  "options": zod.array(zod.string()).optional(),
+  "columns": zod.array(zod.string()).optional(),
+  "rowLabels": zod.array(zod.string()).optional(),
+  "cellOptions": zod.array(zod.string()).optional(),
+  "helperText": zod.string().optional()
+})).optional()
 })),
   "timeLimitMinutes": zod.int().nullable(),
   "isSecureExam": zod.boolean(),
@@ -744,7 +755,18 @@ export const ListAssignmentsResponseItem = zod.object({
   "prompt": zod.string(),
   "points": zod.int().min(listAssignmentsResponseQuestionsItemPointsMin),
   "inputType": zod.enum(['text', 'code']),
-  "teacherKey": zod.string().nullish()
+  "teacherKey": zod.string().nullish(),
+  "fields": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "kind": zod.enum(['short_text', 'number', 'select', 'code', 'table', 'long_text']),
+  "placeholder": zod.string().optional(),
+  "options": zod.array(zod.string()).optional(),
+  "columns": zod.array(zod.string()).optional(),
+  "rowLabels": zod.array(zod.string()).optional(),
+  "cellOptions": zod.array(zod.string()).optional(),
+  "helperText": zod.string().optional()
+})).optional()
 })),
   "timeLimitMinutes": zod.int().nullable(),
   "isSecureExam": zod.boolean(),
@@ -823,7 +845,18 @@ export const CreateAssignmentBody = zod.object({
   "prompt": zod.string(),
   "points": zod.int().min(createAssignmentBodyQuestionsItemPointsMin),
   "inputType": zod.enum(['text', 'code']),
-  "teacherKey": zod.string().nullish()
+  "teacherKey": zod.string().nullish(),
+  "fields": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "kind": zod.enum(['short_text', 'number', 'select', 'code', 'table', 'long_text']),
+  "placeholder": zod.string().optional(),
+  "options": zod.array(zod.string()).optional(),
+  "columns": zod.array(zod.string()).optional(),
+  "rowLabels": zod.array(zod.string()).optional(),
+  "cellOptions": zod.array(zod.string()).optional(),
+  "helperText": zod.string().optional()
+})).optional()
 })).optional(),
   "timeLimitMinutes": zod.int().min(createAssignmentBodyTimeLimitMinutesMin).nullish(),
   "isSecureExam": zod.boolean().optional(),
@@ -856,7 +889,18 @@ export const CreateAssignmentResponse = zod.object({
   "prompt": zod.string(),
   "points": zod.int().min(createAssignmentResponseQuestionsItemPointsMin),
   "inputType": zod.enum(['text', 'code']),
-  "teacherKey": zod.string().nullish()
+  "teacherKey": zod.string().nullish(),
+  "fields": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "kind": zod.enum(['short_text', 'number', 'select', 'code', 'table', 'long_text']),
+  "placeholder": zod.string().optional(),
+  "options": zod.array(zod.string()).optional(),
+  "columns": zod.array(zod.string()).optional(),
+  "rowLabels": zod.array(zod.string()).optional(),
+  "cellOptions": zod.array(zod.string()).optional(),
+  "helperText": zod.string().optional()
+})).optional()
 })),
   "timeLimitMinutes": zod.int().nullable(),
   "isSecureExam": zod.boolean(),
@@ -930,7 +974,18 @@ export const GetAssignmentResponse = zod.object({
   "prompt": zod.string(),
   "points": zod.int().min(getAssignmentResponseAssignmentQuestionsItemPointsMin),
   "inputType": zod.enum(['text', 'code']),
-  "teacherKey": zod.string().nullish()
+  "teacherKey": zod.string().nullish(),
+  "fields": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "kind": zod.enum(['short_text', 'number', 'select', 'code', 'table', 'long_text']),
+  "placeholder": zod.string().optional(),
+  "options": zod.array(zod.string()).optional(),
+  "columns": zod.array(zod.string()).optional(),
+  "rowLabels": zod.array(zod.string()).optional(),
+  "cellOptions": zod.array(zod.string()).optional(),
+  "helperText": zod.string().optional()
+})).optional()
 })),
   "timeLimitMinutes": zod.int().nullable(),
   "isSecureExam": zod.boolean(),
@@ -1043,7 +1098,18 @@ export const UpdateAssignmentBody = zod.object({
   "prompt": zod.string(),
   "points": zod.int().min(updateAssignmentBodyQuestionsItemPointsMin),
   "inputType": zod.enum(['text', 'code']),
-  "teacherKey": zod.string().nullish()
+  "teacherKey": zod.string().nullish(),
+  "fields": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "kind": zod.enum(['short_text', 'number', 'select', 'code', 'table', 'long_text']),
+  "placeholder": zod.string().optional(),
+  "options": zod.array(zod.string()).optional(),
+  "columns": zod.array(zod.string()).optional(),
+  "rowLabels": zod.array(zod.string()).optional(),
+  "cellOptions": zod.array(zod.string()).optional(),
+  "helperText": zod.string().optional()
+})).optional()
 })).optional(),
   "timeLimitMinutes": zod.int().min(updateAssignmentBodyTimeLimitMinutesMin).nullish(),
   "isSecureExam": zod.boolean().optional(),
@@ -1076,7 +1142,18 @@ export const UpdateAssignmentResponse = zod.object({
   "prompt": zod.string(),
   "points": zod.int().min(updateAssignmentResponseQuestionsItemPointsMin),
   "inputType": zod.enum(['text', 'code']),
-  "teacherKey": zod.string().nullish()
+  "teacherKey": zod.string().nullish(),
+  "fields": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "kind": zod.enum(['short_text', 'number', 'select', 'code', 'table', 'long_text']),
+  "placeholder": zod.string().optional(),
+  "options": zod.array(zod.string()).optional(),
+  "columns": zod.array(zod.string()).optional(),
+  "rowLabels": zod.array(zod.string()).optional(),
+  "cellOptions": zod.array(zod.string()).optional(),
+  "helperText": zod.string().optional()
+})).optional()
 })),
   "timeLimitMinutes": zod.int().nullable(),
   "isSecureExam": zod.boolean(),

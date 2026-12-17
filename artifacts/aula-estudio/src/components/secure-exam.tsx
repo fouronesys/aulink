@@ -27,6 +27,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { FileUploadField, type UploadedFile } from "@/components/kit";
 import { AnswerContentView, TraceTableBuilder } from "@/components/trace-table";
+import {
+  QuestionFormFields,
+  hasAnyFieldValue,
+  serializeQuestionFields,
+  type FieldValues,
+} from "@/components/question-form";
 import { useInvalidateAll } from "@/lib/app";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -277,6 +283,7 @@ export function InteractiveSubmissionArea({
     user?.email ||
     "Estudiante";
   const draftKey = `aulink-draft-${user?.id ?? "anon"}-${assignment.id}`;
+  const fieldDraftKey = `aulink-field-draft-${user?.id ?? "anon"}-${assignment.id}`;
   const questions = assignment.questions ?? [];
   const isLocked =
     assignment.maxAttempts != null &&
@@ -287,6 +294,14 @@ export function InteractiveSubmissionArea({
     try {
       const saved = localStorage.getItem(draftKey);
       return saved ? (JSON.parse(saved) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [fieldDraftMap, setFieldDraftMap] = useState<Record<string, FieldValues>>(() => {
+    try {
+      const saved = localStorage.getItem(fieldDraftKey);
+      return saved ? (JSON.parse(saved) as Record<string, FieldValues>) : {};
     } catch {
       return {};
     }
@@ -317,10 +332,11 @@ export function InteractiveSubmissionArea({
     if (assignment.isSecureExam) return;
     try {
       localStorage.setItem(draftKey, JSON.stringify(answerMap));
+      localStorage.setItem(fieldDraftKey, JSON.stringify(fieldDraftMap));
     } catch {
       /* ignore storage quota */
     }
-  }, [answerMap, assignment.isSecureExam, draftKey]);
+  }, [answerMap, fieldDraftMap, assignment.isSecureExam, draftKey, fieldDraftKey]);
 
   const recordEvent = useCallback(
     (type: SecurityEvent["type"], message: string) => {
@@ -338,12 +354,22 @@ export function InteractiveSubmissionArea({
   const doSubmit = useCallback(
     (autoSubmitted: boolean) => {
       if (submittedRef.current) return;
-      const structuredAnswers: SubmissionAnswer[] = questions.map((q) => ({
-        questionId: q.id,
-        answer: answerMap[q.id] ?? "",
-      }));
-      const hasAnyStructured = structuredAnswers.some(
-        (a) => a.answer.trim().length > 0,
+      const structuredAnswers: SubmissionAnswer[] = questions.map((q) => {
+        if (q.fields && q.fields.length > 0) {
+          return {
+            questionId: q.id,
+            answer: serializeQuestionFields(q.fields, fieldDraftMap[q.id] ?? {}),
+          };
+        }
+        return {
+          questionId: q.id,
+          answer: answerMap[q.id] ?? "",
+        };
+      });
+      const hasAnyStructured = questions.some((q, idx) =>
+        q.fields && q.fields.length > 0
+          ? hasAnyFieldValue(q.fields, fieldDraftMap[q.id] ?? {})
+          : (structuredAnswers[idx]?.answer ?? "").trim().length > 0,
       );
       if (!autoSubmitted && !hasAnyStructured && !notes.trim() && !file) {
         toast({
@@ -385,6 +411,7 @@ export function InteractiveSubmissionArea({
           onSuccess: () => {
             try {
               localStorage.removeItem(draftKey);
+              localStorage.removeItem(fieldDraftKey);
             } catch {
               /* ignore */
             }
@@ -392,6 +419,8 @@ export function InteractiveSubmissionArea({
               document.exitFullscreen?.().catch(() => {});
             }
             setExamStarted(false);
+            setFieldDraftMap({});
+            setAnswerMap({});
             setNotes("");
             setFile(null);
             inv();
@@ -422,6 +451,8 @@ export function InteractiveSubmissionArea({
       copyAttemptCount,
       create,
       draftKey,
+      fieldDraftKey,
+      fieldDraftMap,
       file,
       fullscreenExitCount,
       inv,
@@ -790,52 +821,68 @@ export function InteractiveSubmissionArea({
               <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
                 {q.prompt}
               </p>
-              {q.inputType !== "code" && (
-                <TraceTableBuilder
-                  onInsert={(mdTable) =>
-                    setAnswerMap((prev) => {
-                      const current = (prev[q.id] ?? "").trim();
-                      return {
-                        ...prev,
-                        [q.id]: current ? `${current}\n\n${mdTable}` : mdTable,
-                      };
-                    })
+              {q.fields && q.fields.length > 0 ? (
+                <QuestionFormFields
+                  questionId={q.id}
+                  fields={q.fields}
+                  values={fieldDraftMap[q.id] ?? {}}
+                  onChange={(fieldKey, value) =>
+                    setFieldDraftMap((prev) => ({
+                      ...prev,
+                      [q.id]: { ...(prev[q.id] ?? {}), [fieldKey]: value },
+                    }))
                   }
                 />
+              ) : (
+                <>
+                  {q.inputType !== "code" && (
+                    <TraceTableBuilder
+                      onInsert={(mdTable) =>
+                        setAnswerMap((prev) => {
+                          const current = (prev[q.id] ?? "").trim();
+                          return {
+                            ...prev,
+                            [q.id]: current ? `${current}\n\n${mdTable}` : mdTable,
+                          };
+                        })
+                      }
+                    />
+                  )}
+                  <Textarea
+                    id={`q-${q.id}`}
+                    data-testid={`input-question-${idx}`}
+                    rows={q.inputType === "code" ? 6 : 4}
+                    spellCheck={q.inputType !== "code"}
+                    value={answerMap[q.id] ?? ""}
+                    onKeyDown={(e) => {
+                      if (q.inputType === "code" && e.key === "Tab") {
+                        e.preventDefault();
+                        const el = e.currentTarget;
+                        const start = el.selectionStart;
+                        const end = el.selectionEnd;
+                        const val = answerMap[q.id] ?? "";
+                        const next = `${val.slice(0, start)}  ${val.slice(end)}`;
+                        setAnswerMap((prev) => ({ ...prev, [q.id]: next }));
+                        requestAnimationFrame(() => {
+                          el.selectionStart = el.selectionEnd = start + 2;
+                        });
+                      }
+                    }}
+                    onChange={(e) =>
+                      setAnswerMap((prev) => ({ ...prev, [q.id]: e.target.value }))
+                    }
+                    className={cn(
+                      "bg-card",
+                      q.inputType === "code" && "font-mono text-xs leading-relaxed",
+                    )}
+                    placeholder={
+                      q.inputType === "code"
+                        ? "// Escribe aquí tu código C# (puedes usar Tab para sangría)..."
+                        : "Escribe aquí tu respuesta o usa la tabla de seguimiento digital de arriba..."
+                    }
+                  />
+                </>
               )}
-              <Textarea
-                id={`q-${q.id}`}
-                data-testid={`input-question-${idx}`}
-                rows={q.inputType === "code" ? 6 : 4}
-                spellCheck={q.inputType !== "code"}
-                value={answerMap[q.id] ?? ""}
-                onKeyDown={(e) => {
-                  if (q.inputType === "code" && e.key === "Tab") {
-                    e.preventDefault();
-                    const el = e.currentTarget;
-                    const start = el.selectionStart;
-                    const end = el.selectionEnd;
-                    const val = answerMap[q.id] ?? "";
-                    const next = `${val.slice(0, start)}  ${val.slice(end)}`;
-                    setAnswerMap((prev) => ({ ...prev, [q.id]: next }));
-                    requestAnimationFrame(() => {
-                      el.selectionStart = el.selectionEnd = start + 2;
-                    });
-                  }
-                }}
-                onChange={(e) =>
-                  setAnswerMap((prev) => ({ ...prev, [q.id]: e.target.value }))
-                }
-                className={cn(
-                  "bg-card",
-                  q.inputType === "code" && "font-mono text-xs leading-relaxed",
-                )}
-                placeholder={
-                  q.inputType === "code"
-                    ? "// Escribe aquí tu código C# (puedes usar Tab para sangría)..."
-                    : "Escribe aquí tu respuesta o usa la tabla de seguimiento digital de arriba..."
-                }
-              />
             </div>
           ))}
         </div>

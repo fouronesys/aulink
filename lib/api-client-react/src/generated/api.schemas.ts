@@ -262,6 +262,30 @@ export interface StudyPlanItemUpdate {
   orderIndex?: number;
 }
 
+export type QuestionFieldKind = typeof QuestionFieldKind[keyof typeof QuestionFieldKind];
+
+
+export const QuestionFieldKind = {
+  short_text: 'short_text',
+  number: 'number',
+  select: 'select',
+  code: 'code',
+  table: 'table',
+  long_text: 'long_text',
+} as const;
+
+export interface QuestionField {
+  id: string;
+  label: string;
+  kind: QuestionFieldKind;
+  placeholder?: string;
+  options?: string[];
+  columns?: string[];
+  rowLabels?: string[];
+  cellOptions?: string[];
+  helperText?: string;
+}
+
 export type AssignmentQuestionInputType = typeof AssignmentQuestionInputType[keyof typeof AssignmentQuestionInputType];
 
 
@@ -279,6 +303,7 @@ export interface AssignmentQuestion {
   inputType: AssignmentQuestionInputType;
   /** @nullable */
   teacherKey?: string | null;
+  fields?: QuestionField[];
 }
 
 export interface SubmissionAnswer {

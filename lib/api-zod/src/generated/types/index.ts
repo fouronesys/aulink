@@ -38,6 +38,8 @@ export * from './logoutBrowserSessionParams';
 export * from './logoutSuccess';
 export * from './mobileTokenExchangeRequest';
 export * from './mobileTokenExchangeSuccess';
+export * from './questionField';
+export * from './questionFieldKind';
 export * from './securityEvent';
 export * from './securityEventType';
 export * from './studyPlanItem';

@@ -3,6 +3,18 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { topicsTable } from "./topics";
 
+export interface QuestionField {
+  id: string;
+  label: string;
+  kind: "short_text" | "number" | "select" | "code" | "table" | "long_text";
+  placeholder?: string;
+  options?: string[];
+  columns?: string[];
+  rowLabels?: string[];
+  cellOptions?: string[];
+  helperText?: string;
+}
+
 export interface AssignmentQuestion {
   id: string;
   title: string;
@@ -10,6 +22,7 @@ export interface AssignmentQuestion {
   points: number;
   inputType: "text" | "code";
   teacherKey?: string | null;
+  fields?: QuestionField[];
 }
 
 export interface SubmissionAnswer {
