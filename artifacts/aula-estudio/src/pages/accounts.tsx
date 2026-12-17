@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Plus, ShieldCheck, Trash2, User as UserIcon } from "lucide-react";
+import { KeyRound, Pencil, Plus, ShieldCheck, Trash2, User as UserIcon } from "lucide-react";
 import { useAuth, type AuthUser } from "@/lib/auth";
 import { PageHeader } from "@/components/kit";
 import { Confirm } from "@/components/confirm";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Accounts() {
-  const { user: currentUser, isTeacherAccount } = useAuth();
+  const { user: currentUser, isTeacherAccount, refresh } = useAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,6 +20,12 @@ export default function Accounts() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"estudiante" | "profesor">("estudiante");
   const [creating, setCreating] = useState(false);
+
+  // Edit user name state
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editFirstName, setEditFirstName] = useState("");
+  const [editLastName, setEditLastName] = useState("");
+  const [savingName, setSavingName] = useState(false);
 
   // Reset password state
   const [resetId, setResetId] = useState<string | null>(null);
@@ -80,6 +86,41 @@ export default function Accounts() {
       await loadUsers();
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleSaveName(id: string, isSelf: boolean) {
+    const trimmedFirst = editFirstName.trim();
+    if (!trimmedFirst) {
+      toast({ title: "El nombre no puede quedar vacío", variant: "destructive" });
+      return;
+    }
+    setSavingName(true);
+    try {
+      const res = await fetch(`/api/auth/users/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          firstName: trimmedFirst,
+          lastName: editLastName.trim(),
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        toast({ title: data.error || "No se pudo actualizar el nombre", variant: "destructive" });
+        return;
+      }
+      setEditId(null);
+      setEditFirstName("");
+      setEditLastName("");
+      toast({ title: "Nombre actualizado" });
+      await loadUsers();
+      if (isSelf) {
+        await refresh();
+      }
+    } finally {
+      setSavingName(false);
     }
   }
 
@@ -195,7 +236,25 @@ export default function Accounts() {
                         <p className="mt-0.5 font-mono text-xs text-muted-foreground">{u.email}</p>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          data-testid={`button-edit-name-${u.id}`}
+                          onClick={() => {
+                            if (editId === u.id) {
+                              setEditId(null);
+                            } else {
+                              setEditId(u.id);
+                              setEditFirstName(u.firstName ?? "");
+                              setEditLastName(u.lastName ?? "");
+                              setResetId(null);
+                            }
+                          }}
+                        >
+                          <Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar nombre
+                        </Button>
                         <Button
                           type="button"
                           size="sm"
@@ -203,6 +262,7 @@ export default function Accounts() {
                           onClick={() => {
                             setResetId(resetId === u.id ? null : u.id);
                             setResetPassword("");
+                            setEditId(null);
                           }}
                         >
                           <KeyRound className="mr-1.5 h-3.5 w-3.5" /> Nueva clave
@@ -225,6 +285,49 @@ export default function Accounts() {
                         )}
                       </div>
                     </div>
+
+                    {editId === u.id && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleSaveName(u.id, isSelf);
+                        }}
+                        className="flex flex-col gap-2 rounded-md border border-border bg-secondary/40 p-3 sm:flex-row sm:items-end"
+                      >
+                        <div className="flex-1 space-y-1">
+                          <label className="text-[11px] font-medium text-muted-foreground">Nombre</label>
+                          <Input
+                            required
+                            value={editFirstName}
+                            onChange={(e) => setEditFirstName(e.target.value)}
+                            placeholder="Nombre"
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div className="flex-1 space-y-1">
+                          <label className="text-[11px] font-medium text-muted-foreground">Apellido</label>
+                          <Input
+                            value={editLastName}
+                            onChange={(e) => setEditLastName(e.target.value)}
+                            placeholder="Apellido (opcional)"
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Button type="submit" size="sm" disabled={savingName}>
+                            {savingName ? "Guardando..." : "Guardar"}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setEditId(null)}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      </form>
+                    )}
 
                     {resetId === u.id && (
                       <div className="flex flex-col gap-2 rounded-md border border-border bg-secondary/40 p-3 sm:flex-row sm:items-center">

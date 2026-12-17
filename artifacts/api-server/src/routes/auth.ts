@@ -37,10 +37,10 @@ const CreateUserSchema = z.object({
 });
 
 const UpdateUserSchema = z.object({
-  firstName: z.string().trim().min(1).optional(),
+  firstName: z.string().trim().min(1, "El nombre es obligatorio.").optional(),
   lastName: z.string().trim().optional(),
   role: z.enum(["profesor", "estudiante"]).optional(),
-  password: z.string().min(6).optional(),
+  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres.").optional(),
 });
 
 router.get("/auth/user", (req: Request, res: Response) => {

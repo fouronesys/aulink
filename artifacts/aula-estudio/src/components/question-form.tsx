@@ -246,7 +246,7 @@ export function QuestionFormFields({
                 }}
                 onChange={(e) => onChange(field.id, e.target.value)}
                 className="bg-card font-mono text-xs leading-relaxed"
-                placeholder={field.placeholder || "// Escribe tu código C# (Tab inserta sangría)..."}
+                placeholder="// Escribe tu código C# (Tab inserta sangría)..."
               />
             </div>
           );
@@ -264,7 +264,7 @@ export function QuestionFormFields({
                 value={values[field.id] ?? ""}
                 onChange={(e) => onChange(field.id, e.target.value)}
                 className="bg-card text-xs leading-relaxed"
-                placeholder={field.placeholder || "Escribe una respuesta breve..."}
+                placeholder="Escribe tu respuesta..."
               />
             </div>
           );
@@ -281,7 +281,6 @@ export function QuestionFormFields({
               value={values[field.id] ?? ""}
               onChange={(e) => onChange(field.id, e.target.value)}
               className="bg-card text-sm"
-              placeholder={field.placeholder || ""}
             />
           </div>
         );
