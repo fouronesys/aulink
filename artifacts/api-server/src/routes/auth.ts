@@ -267,8 +267,11 @@ router.post("/auth/profile/request-email-change", requireAuth, async (req: Reque
     });
   } catch (err) {
     logger.error({ err, to: nextEmail }, "Failed to send email change verification code");
+    const detail = err instanceof Error ? err.message : "";
     res.status(502).json({
-      error: "No se pudo enviar el correo de verificación por Zoho SMTP. Verifica la configuración SMTP.",
+      error: detail
+        ? `No se pudo enviar el correo por Zoho SMTP: ${detail}`
+        : "No se pudo enviar el correo de verificación por Zoho SMTP. Verifica la configuración SMTP.",
     });
     return;
   }
@@ -404,8 +407,11 @@ router.post("/auth/forgot-password", async (req: Request, res: Response) => {
       });
     } catch (err) {
       logger.error({ err, to: dbUser.email }, "Failed to send password reset code via Zoho SMTP");
+      const detail = err instanceof Error ? err.message : "";
       res.status(502).json({
-        error: "No se pudo enviar el correo de recuperación por Zoho SMTP.",
+        error: detail
+          ? `No se pudo enviar el correo por Zoho SMTP: ${detail}`
+          : "No se pudo enviar el correo de recuperación por Zoho SMTP.",
       });
       return;
     }

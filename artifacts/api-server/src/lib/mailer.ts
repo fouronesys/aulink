@@ -5,17 +5,21 @@ const DEFAULT_SMTP_EMAIL = "admin@fourone.com.do";
 
 function getSmtpConfig() {
   const host = process.env.SMTP_HOST?.trim() || "smtp.zoho.com";
-  const port = Number(process.env.SMTP_PORT?.trim() || "465");
-  const user =
-    process.env.SMTP_USER?.trim() ||
-    process.env.ADMIN_EMAIL?.trim() ||
-    DEFAULT_SMTP_EMAIL;
-  const pass = process.env.SMTP_PASS || "";
-  const from = process.env.SMTP_FROM?.trim() || `Aulink <${user}>`;
+  const rawPort = process.env.SMTP_PORT?.trim();
+  const port = Number(rawPort || "465");
+  const user = process.env.SMTP_USER?.trim() || DEFAULT_SMTP_EMAIL;
+  const pass = process.env.SMTP_PASS?.trim() || "";
+  const rawFrom = process.env.SMTP_FROM?.trim();
+  const from = rawFrom
+    ? rawFrom.includes("@")
+      ? rawFrom
+      : `${rawFrom} <${user}>`
+    : `Aulink <${user}>`;
 
   return {
     host,
     port: Number.isFinite(port) && port > 0 ? port : 465,
+    portExplicit: Boolean(rawPort),
     secure: port === 465,
     user,
     pass,
@@ -38,19 +42,24 @@ export function getMailerStatus() {
   };
 }
 
-function createTransport() {
+function createTransport(overridePort?: number) {
   const cfg = getSmtpConfig();
   if (!cfg.user || !cfg.pass) {
     throw new Error(
       "El servidor de correo SMTP de Zoho no está configurado. Agrega la variable de entorno SMTP_PASS.",
     );
   }
+  const port = overridePort ?? cfg.port;
   return {
+    cfg,
     from: cfg.from || cfg.user,
     transporter: nodemailer.createTransport({
       host: cfg.host,
-      port: cfg.port,
-      secure: cfg.secure,
+      port,
+      secure: port === 465,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
       auth: {
         user: cfg.user,
         pass: cfg.pass,
@@ -102,14 +111,32 @@ export async function sendMail({
   text: string;
   html: string;
 }): Promise<void> {
-  const { transporter, from } = createTransport();
-  await transporter.sendMail({
-    from,
-    to,
-    subject,
-    text,
-    html,
-  });
+  const { cfg, transporter, from } = createTransport();
+  try {
+    await transporter.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      html,
+    });
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code ?? "";
+    const isConnError = ["ECONNECTION", "ECONNREFUSED", "ETIMEDOUT", "ESOCKET"].includes(code);
+    if (isConnError && !cfg.portExplicit && cfg.port === 465) {
+      logger.warn({ err, host: cfg.host }, "SMTP port 465 connection failed; retrying on port 587");
+      const fallback = createTransport(587);
+      await fallback.transporter.sendMail({
+        from: fallback.from,
+        to,
+        subject,
+        text,
+        html,
+      });
+      return;
+    }
+    throw err;
+  }
 }
 
 export async function sendEmailChangeCode({
