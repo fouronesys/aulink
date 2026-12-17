@@ -521,7 +521,7 @@ export default function Accounts() {
             <p className="mb-3 text-xs text-muted-foreground">
               {smtpStatus?.configured
                 ? `Servidor ${smtpStatus.host}:${smtpStatus.port} · Remitente ${smtpStatus.from ?? "Zoho"}`
-                : "Configura SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS y SMTP_FROM para activar correos."}
+                : "Agrega la variable de entorno SMTP_PASS para activar los correos por Zoho SMTP."}
             </p>
             {smtpStatus?.configured && (
               <form onSubmit={handleSendTestEmail} className="space-y-2.5">

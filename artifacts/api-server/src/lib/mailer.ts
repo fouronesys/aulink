@@ -1,12 +1,17 @@
 import nodemailer from "nodemailer";
 import { logger } from "./logger";
 
+const DEFAULT_SMTP_EMAIL = "admin@fourone.com.do";
+
 function getSmtpConfig() {
   const host = process.env.SMTP_HOST?.trim() || "smtp.zoho.com";
   const port = Number(process.env.SMTP_PORT?.trim() || "465");
-  const user = process.env.SMTP_USER?.trim() || "";
+  const user =
+    process.env.SMTP_USER?.trim() ||
+    process.env.ADMIN_EMAIL?.trim() ||
+    DEFAULT_SMTP_EMAIL;
   const pass = process.env.SMTP_PASS || "";
-  const from = process.env.SMTP_FROM?.trim() || (user ? `Aulink <${user}>` : "");
+  const from = process.env.SMTP_FROM?.trim() || `Aulink <${user}>`;
 
   return {
     host,
@@ -37,7 +42,7 @@ function createTransport() {
   const cfg = getSmtpConfig();
   if (!cfg.user || !cfg.pass) {
     throw new Error(
-      "El servidor de correo SMTP de Zoho no está configurado. Agrega SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS y SMTP_FROM.",
+      "El servidor de correo SMTP de Zoho no está configurado. Agrega la variable de entorno SMTP_PASS.",
     );
   }
   return {

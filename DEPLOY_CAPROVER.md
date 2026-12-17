@@ -21,12 +21,10 @@ En **App Configs → Environmental Variables**:
 - `STUDENT_EMAIL` — correo del alumno inicial (por defecto `alumno@aulink.local`)
 - `STUDENT_PASSWORD` — contraseña del alumno inicial (por defecto `alumno123`)
 
-Para activar el envío de correos (verificación de cambio de correo, recuperación de contraseña y avisos de seguridad) con **Zoho SMTP**:
-- `SMTP_HOST` — servidor SMTP de Zoho (ej. `smtp.zoho.com`, `smtp.zoho.eu` o `smtppro.zoho.com`)
-- `SMTP_PORT` — puerto SMTP (`465` para SSL o `587` para STARTTLS)
-- `SMTP_USER` — correo de la cuenta Zoho
+Para activar el envío de correos (verificación de cambio de correo, recuperación de contraseña y avisos de seguridad) con **Zoho SMTP**, solo necesitas añadir:
 - `SMTP_PASS` — contraseña de aplicación (App Password) de Zoho Mail
-- `SMTP_FROM` — remitente visible (ej. `Aulink <tu-correo@tudominio.com>`)
+
+*(Opcionales si algún día cambias de proveedor o remitente: `SMTP_HOST` por defecto `smtp.zoho.com`, `SMTP_PORT` por defecto `465`, `SMTP_USER` usa `ADMIN_EMAIL` o `admin@fourone.com.do`, y `SMTP_FROM` por defecto `Aulink <correo>`.)*
 
 > Estas variables se leen al arrancar por primera vez cuando la tabla de usuarios está vacía. Después puedes crear, editar o cambiar contraseñas directamente desde **Cuentas** dentro de la app.
 
