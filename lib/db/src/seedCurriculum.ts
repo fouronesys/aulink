@@ -1,5 +1,6 @@
 import {
   db,
+  sqlite,
   topicsTable,
   studyPlanModulesTable,
   studyPlanItemsTable,
@@ -7,6 +8,8 @@ import {
   submissionsTable,
   type AssignmentQuestion,
 } from "./index";
+
+export const CURRICULUM_VERSION = "2026-12-17-v2-forms-theory";
 import { WEEKS_1_TO_6, type WeekSeed } from "./curriculumWeeks1to6";
 import { WEEKS_7_TO_12 } from "./curriculumWeeks7to12";
 import {
@@ -168,8 +171,23 @@ function buildWeeklyQuestions(
   return qs;
 }
 
-export async function seedCurriculum(options: { reset?: boolean } = {}) {
-  const forceReset = Boolean(options.reset);
+export async function seedCurriculum(
+  options: { reset?: boolean; upgradeIfOutdated?: boolean } = {},
+) {
+  const existingMeta = sqlite
+    .prepare("SELECT value FROM app_meta WHERE key = 'curriculum_version'")
+    .get() as { value: string } | undefined;
+  const submissionCountRow = sqlite
+    .prepare("SELECT COUNT(*) as c FROM submissions")
+    .get() as { c: number } | undefined;
+  const submissionCount = submissionCountRow?.c ?? 0;
+
+  const isOutdated = existingMeta?.value !== CURRICULUM_VERSION;
+  const forceReset =
+    Boolean(options.reset) ||
+    process.env.FORCE_RESEED === "true" ||
+    (Boolean(options.upgradeIfOutdated) && isOutdated && submissionCount === 0);
+
   if (forceReset) {
     await db.delete(studyPlanItemsTable);
     await db.delete(studyPlanModulesTable);
@@ -181,7 +199,7 @@ export async function seedCurriculum(options: { reset?: boolean } = {}) {
       .select({ id: topicsTable.id })
       .from(topicsTable);
     if (existingTopics.length > 0) {
-      return { seeded: false };
+      return { seeded: false, version: existingMeta?.value ?? "legacy" };
     }
   }
 
@@ -474,8 +492,16 @@ export async function seedCurriculum(options: { reset?: boolean } = {}) {
 
   await db.insert(studyPlanItemsTable).values(planItemsToInsert);
 
+  sqlite
+    .prepare(
+      "INSERT INTO app_meta (key, value) VALUES ('curriculum_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    )
+    .run(CURRICULUM_VERSION);
+
   return {
     seeded: true,
+    upgraded: isOutdated,
+    version: CURRICULUM_VERSION,
     topics: insertedTopics.length + 1,
     modules: insertedModules.length + 1,
     items: planItemsToInsert.length,

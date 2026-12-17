@@ -113,11 +113,14 @@ export async function bootstrapDatabase() {
     }
   }
 
-  const seedResult = await seedCurriculum({ reset: false });
+  const seedResult = await seedCurriculum({
+    reset: false,
+    upgradeIfOutdated: true,
+  });
   if (seedResult.seeded) {
     logger.info(
       seedResult,
-      "Embedded SQLite database seeded with Aulink curriculum",
+      "Embedded SQLite database seeded/upgraded with Aulink curriculum",
     );
   }
 }

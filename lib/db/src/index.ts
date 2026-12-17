@@ -33,6 +33,11 @@ sqlite.pragma("foreign_keys = ON");
 
 function ensureSchema(conn: Database.Database) {
   conn.exec(`
+    CREATE TABLE IF NOT EXISTS app_meta (
+      key TEXT PRIMARY KEY NOT NULL,
+      value TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS sessions (
       sid TEXT PRIMARY KEY NOT NULL,
       sess TEXT NOT NULL,
@@ -150,4 +155,4 @@ ensureSchema(sqlite);
 export const db = drizzle(sqlite, { schema });
 
 export * from "./schema";
-export { seedCurriculum } from "./seedCurriculum";
+export { seedCurriculum, CURRICULUM_VERSION } from "./seedCurriculum";
