@@ -1,5 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Mail, Pencil, Plus, Send, ShieldCheck, Trash2, User as UserIcon } from "lucide-react";
+import {
+  Bell,
+  KeyRound,
+  Mail,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Send,
+  ShieldCheck,
+  Trash2,
+  User as UserIcon,
+} from "lucide-react";
 import { useAuth, type AuthUser } from "@/lib/auth";
 import { PageHeader } from "@/components/kit";
 import { Confirm } from "@/components/confirm";
@@ -14,6 +25,17 @@ interface SmtpStatus {
   from: string | null;
 }
 
+interface WhatsAppStatus {
+  configured: boolean;
+  from: string | null;
+  templates: {
+    otp: string;
+    graded: string;
+    submitted: string;
+    reminder: string;
+  };
+}
+
 export default function Accounts() {
   const { user: currentUser, isTeacherAccount, refresh } = useAuth();
   const { toast } = useToast();
@@ -23,6 +45,14 @@ export default function Accounts() {
   const [testEmailTo, setTestEmailTo] = useState("");
   const [sendingTest, setSendingTest] = useState(false);
 
+  // WhatsApp (Zoho CPaaS) state
+  const [waStatus, setWaStatus] = useState<WhatsAppStatus | null>(null);
+  const [testWaTo, setTestWaTo] = useState("");
+  const [sendingWaTest, setSendingWaTest] = useState(false);
+  const [reminderTitle, setReminderTitle] = useState("");
+  const [reminderDate, setReminderDate] = useState("");
+  const [sendingReminder, setSendingReminder] = useState(false);
+
   // Create user form
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -31,10 +61,11 @@ export default function Accounts() {
   const [role, setRole] = useState<"estudiante" | "profesor">("estudiante");
   const [creating, setCreating] = useState(false);
 
-  // Edit user name state
+  // Edit user name & phone state
   const [editId, setEditId] = useState<string | null>(null);
   const [editFirstName, setEditFirstName] = useState("");
   const [editLastName, setEditLastName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [savingName, setSavingName] = useState(false);
 
   // Reset password state
@@ -49,9 +80,10 @@ export default function Accounts() {
   async function loadUsers() {
     setLoading(true);
     try {
-      const [usersRes, smtpRes] = await Promise.all([
+      const [usersRes, smtpRes, waRes] = await Promise.all([
         fetch("/api/auth/users", { credentials: "include" }),
         fetch("/api/auth/smtp-status", { credentials: "include" }),
+        fetch("/api/auth/whatsapp-status", { credentials: "include" }),
       ]);
       if (usersRes.ok) {
         setUsers((await usersRes.json()) as AuthUser[]);
@@ -59,8 +91,70 @@ export default function Accounts() {
       if (smtpRes.ok) {
         setSmtpStatus((await smtpRes.json()) as SmtpStatus);
       }
+      if (waRes.ok) {
+        setWaStatus((await waRes.json()) as WhatsAppStatus);
+      }
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleSendWaTest(e: FormEvent) {
+    e.preventDefault();
+    setSendingWaTest(true);
+    try {
+      const res = await fetch("/api/auth/whatsapp-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(testWaTo.trim() ? { to: testWaTo.trim() } : {}),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; to?: string };
+      if (!res.ok) {
+        toast({
+          title: data.error || "No se pudo enviar la prueba por WhatsApp",
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: "Mensaje de prueba enviado por WhatsApp",
+        description: `Enviado a ${data.to ?? currentUser?.phone}.`,
+      });
+    } finally {
+      setSendingWaTest(false);
+    }
+  }
+
+  async function handleSendReminder(e: FormEvent) {
+    e.preventDefault();
+    setSendingReminder(true);
+    try {
+      const res = await fetch("/api/auth/whatsapp-reminder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          title: reminderTitle.trim(),
+          dateLabel: reminderDate.trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; sentCount?: number };
+      if (!res.ok) {
+        toast({
+          title: data.error || "No se pudo enviar el recordatorio",
+          variant: "destructive",
+        });
+        return;
+      }
+      setReminderTitle("");
+      setReminderDate("");
+      toast({
+        title: "Recordatorio enviado por WhatsApp",
+        description: `Notificado a ${data.sentCount ?? 1} alumno(s).`,
+      });
+    } finally {
+      setSendingReminder(false);
     }
   }
 
@@ -147,17 +241,19 @@ export default function Accounts() {
         body: JSON.stringify({
           firstName: trimmedFirst,
           lastName: editLastName.trim(),
+          phone: editPhone.trim(),
         }),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        toast({ title: data.error || "No se pudo actualizar el nombre", variant: "destructive" });
+        toast({ title: data.error || "No se pudo actualizar los datos", variant: "destructive" });
         return;
       }
       setEditId(null);
       setEditFirstName("");
       setEditLastName("");
-      toast({ title: "Nombre actualizado" });
+      setEditPhone("");
+      toast({ title: "Datos actualizados" });
       await loadUsers();
       if (isSelf) {
         await refresh();
@@ -289,7 +385,10 @@ export default function Accounts() {
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{u.email}</p>
+                          <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+                            {u.email}
+                            {u.phone ? ` · ${u.phone}` : ""}
+                          </p>
                         </div>
                       </div>
 
@@ -306,11 +405,12 @@ export default function Accounts() {
                               setEditId(u.id);
                               setEditFirstName(u.firstName ?? "");
                               setEditLastName(u.lastName ?? "");
+                              setEditPhone(u.phone ?? "");
                               setResetId(null);
                             }
                           }}
                         >
-                          <Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar nombre
+                          <Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar datos
                         </Button>
                         <Button
                           type="button"
@@ -367,6 +467,16 @@ export default function Accounts() {
                             value={editLastName}
                             onChange={(e) => setEditLastName(e.target.value)}
                             placeholder="Apellido (opcional)"
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div className="flex-1 space-y-1">
+                          <label className="text-[11px] font-medium text-muted-foreground">WhatsApp</label>
+                          <Input
+                            type="tel"
+                            value={editPhone}
+                            onChange={(e) => setEditPhone(e.target.value)}
+                            placeholder="+1 809 555 1234"
                             className="h-8 text-xs"
                           />
                         </div>
@@ -543,6 +653,83 @@ export default function Accounts() {
                   {sendingTest ? "Enviando prueba..." : "Enviar correo de prueba"}
                 </Button>
               </form>
+            )}
+          </section>
+
+          <section className="rounded-lg border border-border bg-card p-6">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="h-4 w-4 text-accent" />
+                <h2 className="font-display text-lg font-bold">WhatsApp (Zoho CPaaS)</h2>
+              </div>
+              <span
+                className={
+                  waStatus?.configured
+                    ? "rounded-sm border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-emerald-700"
+                    : "rounded-sm border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
+                }
+              >
+                {waStatus?.configured ? "Activo" : "Sin configurar"}
+              </span>
+            </div>
+            <p className="mb-3 text-xs text-muted-foreground">
+              {waStatus?.configured
+                ? `Remitente +${waStatus.from} · Plantillas: ${waStatus.templates.otp}, ${waStatus.templates.graded}, ${waStatus.templates.submitted}, ${waStatus.templates.reminder}`
+                : "Agrega ZOHO_WHATSAPP_API_KEY y ZOHO_WHATSAPP_FROM para activar avisos por WhatsApp."}
+            </p>
+            {waStatus?.configured && (
+              <div className="space-y-4">
+                <form onSubmit={handleSendWaTest} className="space-y-2">
+                  <Input
+                    type="tel"
+                    value={testWaTo}
+                    onChange={(e) => setTestWaTo(e.target.value)}
+                    placeholder={`Número prueba (por defecto ${currentUser?.phone || "+1809..."})`}
+                    className="h-8 text-xs"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="outline"
+                    disabled={sendingWaTest}
+                    className="w-full"
+                  >
+                    <Send className="mr-1.5 h-3.5 w-3.5" />
+                    {sendingWaTest ? "Enviando..." : "Enviar prueba por WhatsApp"}
+                  </Button>
+                </form>
+
+                <form
+                  onSubmit={handleSendReminder}
+                  className="space-y-2 border-t border-border pt-3"
+                >
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                    <Bell className="h-3.5 w-3.5 text-accent" /> Enviar recordatorio al alumno
+                  </p>
+                  <Input
+                    required
+                    value={reminderTitle}
+                    onChange={(e) => setReminderTitle(e.target.value)}
+                    placeholder="Ej. Clase 02: Variables y tipos en C#"
+                    className="h-8 text-xs"
+                  />
+                  <Input
+                    required
+                    value={reminderDate}
+                    onChange={(e) => setReminderDate(e.target.value)}
+                    placeholder="Ej. Sábado 19 dic · 10:00 AM"
+                    className="h-8 text-xs"
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={sendingReminder}
+                    className="w-full"
+                  >
+                    {sendingReminder ? "Enviando recordatorio..." : "Enviar recordatorio por WhatsApp"}
+                  </Button>
+                </form>
+              </div>
             )}
           </section>
         </div>

@@ -53,6 +53,7 @@ function ensureSchema(conn: Database.Database) {
       first_name TEXT,
       last_name TEXT,
       bio TEXT,
+      phone TEXT,
       profile_image_url TEXT,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
@@ -168,6 +169,9 @@ function ensureSchema(conn: Database.Database) {
     .all() as Array<{ name: string }>;
   if (!userCols.some((c) => c.name === "bio")) {
     conn.exec("ALTER TABLE users ADD COLUMN bio TEXT");
+  }
+  if (!userCols.some((c) => c.name === "phone")) {
+    conn.exec("ALTER TABLE users ADD COLUMN phone TEXT");
   }
 }
 

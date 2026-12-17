@@ -27,6 +27,7 @@ export default function Profile() {
   // Profile fields
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -49,6 +50,7 @@ export default function Profile() {
     if (!user) return;
     setFirstName(user.firstName ?? "");
     setLastName(user.lastName ?? "");
+    setPhone(user.phone ?? "");
     setBio(user.bio ?? "");
   }, [user]);
 
@@ -175,6 +177,7 @@ export default function Profile() {
         body: JSON.stringify({
           firstName: firstName.trim(),
           lastName: lastName.trim(),
+          phone: phone.trim(),
           bio: bio.trim(),
         }),
       });
@@ -411,6 +414,22 @@ export default function Profile() {
                     placeholder="Opcional"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="profile-phone" className="text-xs font-medium">
+                  WhatsApp (con código de país)
+                </label>
+                <Input
+                  id="profile-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Ej. +1 809 555 1234"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Se usa para avisos de entregas, calificaciones, recordatorios y códigos OTP por WhatsApp.
+                </p>
               </div>
 
               <div className="space-y-1.5">

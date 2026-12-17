@@ -26,6 +26,12 @@ Para activar el envío de correos (verificación de cambio de correo, recuperaci
 
 *(Opcionales si cambias de región o dominio: `SMTP_HOST` por defecto `smtp.zeptomail.com`, `SMTP_PORT` por defecto `465` con respaldo en `587`, `SMTP_USER` por defecto `emailapikey`, y `SMTP_FROM` por defecto `Aulink <admin@fourone.com.do>`.)*
 
+Para activar las notificaciones por **WhatsApp (Zoho CPaaS)**:
+- `ZOHO_WHATSAPP_API_KEY` — API Key del agente de WhatsApp en Zoho CPaaS (`Zoho-enczapikey ...`)
+- `ZOHO_WHATSAPP_FROM` — número remitente de WhatsApp Business con código de país (ej. `18095551234`)
+
+*(Opcionales: `WHATSAPP_TEMPLATE_OTP`, `WHATSAPP_TEMPLATE_GRADED`, `WHATSAPP_TEMPLATE_SUBMITTED`, `WHATSAPP_TEMPLATE_REMINDER`; por defecto usan los alias `aulink_otp`, `aulink_entrega_calificada`, `aulink_nueva_entrega` y `aulink_recordatorio`.)*
+
 > Estas variables se leen al arrancar por primera vez cuando la tabla de usuarios está vacía. Después puedes crear, editar o cambiar contraseñas directamente desde **Cuentas** dentro de la app.
 
 ## 4. Puerto y HTTPS

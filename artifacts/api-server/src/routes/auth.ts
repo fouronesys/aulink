@@ -23,6 +23,13 @@ import {
   sendPasswordResetCode,
   sendTestEmail,
 } from "../lib/mailer";
+import {
+  getWhatsAppStatus,
+  isWhatsAppConfigured,
+  normalizePhoneNumber,
+  sendWhatsAppOtp,
+  sendWhatsAppReminder,
+} from "../lib/whatsapp";
 import { requireAuth, requireTeacher } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
@@ -89,6 +96,7 @@ const UpdateProfileSchema = z.object({
   firstName: z.string().trim().min(1, "El nombre es obligatorio.").max(80).optional(),
   lastName: z.string().trim().max(80).optional(),
   bio: z.string().trim().max(320).optional(),
+  phone: z.string().trim().max(24).optional(),
   profileImageUrl: z
     .string()
     .trim()
@@ -135,6 +143,7 @@ const UpdateUserSchema = z.object({
   firstName: z.string().trim().min(1, "El nombre es obligatorio.").optional(),
   lastName: z.string().trim().optional(),
   bio: z.string().trim().max(320).optional(),
+  phone: z.string().trim().max(24).optional(),
   profileImageUrl: z.string().trim().nullable().optional(),
   role: z.enum(["profesor", "estudiante"]).optional(),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres.").optional(),
@@ -189,6 +198,10 @@ router.patch("/auth/profile", requireAuth, async (req: Request, res: Response) =
   if (parsed.data.firstName !== undefined) updates.firstName = parsed.data.firstName;
   if (parsed.data.lastName !== undefined) updates.lastName = parsed.data.lastName || null;
   if (parsed.data.bio !== undefined) updates.bio = parsed.data.bio || null;
+  if (parsed.data.phone !== undefined) {
+    const cleaned = normalizePhoneNumber(parsed.data.phone);
+    updates.phone = cleaned ? `+${cleaned}` : null;
+  }
   if (parsed.data.profileImageUrl !== undefined) {
     const raw = parsed.data.profileImageUrl;
     if (!raw) {
@@ -274,6 +287,16 @@ router.post("/auth/profile/request-email-change", requireAuth, async (req: Reque
         : "No se pudo enviar el correo de verificación por Zoho SMTP. Verifica la configuración SMTP.",
     });
     return;
+  }
+
+  if (isWhatsAppConfigured() && dbUser.phone) {
+    void sendWhatsAppOtp({
+      to: dbUser.phone,
+      name: displayName(dbUser),
+      code,
+    }).catch((err) => {
+      logger.warn({ err, to: dbUser.phone }, "Failed to send WhatsApp OTP copy for email change");
+    });
   }
 
   res.json({ ok: true, targetEmail: nextEmail });
@@ -415,6 +438,15 @@ router.post("/auth/forgot-password", async (req: Request, res: Response) => {
       });
       return;
     }
+    if (isWhatsAppConfigured() && dbUser.phone) {
+      void sendWhatsAppOtp({
+        to: dbUser.phone,
+        name: displayName(dbUser),
+        code,
+      }).catch((err) => {
+        logger.warn({ err, to: dbUser.phone }, "Failed to send WhatsApp OTP copy for password reset");
+      });
+    }
   }
 
   res.json({
@@ -517,6 +549,110 @@ router.post("/auth/smtp-test", requireTeacher, async (req: Request, res: Respons
   }
 });
 
+router.get("/auth/whatsapp-status", requireTeacher, (_req: Request, res: Response) => {
+  res.json(getWhatsAppStatus());
+});
+
+router.post("/auth/whatsapp-test", requireTeacher, async (req: Request, res: Response) => {
+  const schema = z.object({
+    to: z.string().trim().optional(),
+  });
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: "Número de WhatsApp inválido." });
+    return;
+  }
+
+  const to = parsed.data.to || req.user!.phone || "";
+  if (!normalizePhoneNumber(to)) {
+    res.status(400).json({
+      error: "Indica un número de WhatsApp con código de país (ej. +18095551234) o guárdalo en Mi perfil.",
+    });
+    return;
+  }
+
+  try {
+    const result = await sendWhatsAppOtp({
+      to,
+      name: [req.user!.firstName, req.user!.lastName].filter(Boolean).join(" ") || "Profesor",
+      code: "123456",
+    });
+    res.json({ ok: true, to, messageId: result.messageId ?? null });
+  } catch (err) {
+    logger.error({ err, to }, "Zoho CPaaS WhatsApp test failed");
+    res.status(502).json({
+      error:
+        err instanceof Error
+          ? `Error WhatsApp: ${err.message}`
+          : "No se pudo enviar el mensaje de prueba por Zoho CPaaS.",
+    });
+  }
+});
+
+router.post("/auth/whatsapp-reminder", requireTeacher, async (req: Request, res: Response) => {
+  const schema = z.object({
+    title: z.string().trim().min(1, "Indica el título de la clase o evaluación.").max(140),
+    dateLabel: z.string().trim().min(1, "Indica la fecha u hora del recordatorio.").max(80),
+    to: z.string().trim().optional(),
+  });
+  const parsed = schema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || "Datos inválidos." });
+    return;
+  }
+
+  if (!isWhatsAppConfigured()) {
+    res.status(503).json({
+      error: "WhatsApp (Zoho CPaaS) no está configurado. Agrega ZOHO_WHATSAPP_API_KEY y ZOHO_WHATSAPP_FROM.",
+    });
+    return;
+  }
+
+  try {
+    if (parsed.data.to && normalizePhoneNumber(parsed.data.to)) {
+      await sendWhatsAppReminder({
+        to: parsed.data.to,
+        studentName: "Estudiante",
+        title: parsed.data.title,
+        dateLabel: parsed.data.dateLabel,
+      });
+      res.json({ ok: true, sentCount: 1 });
+      return;
+    }
+
+    const students = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.role, "estudiante"));
+
+    const recipients = students.filter((s) => Boolean(normalizePhoneNumber(s.phone)));
+    if (recipients.length === 0) {
+      res.status(400).json({
+        error: "Ningún alumno tiene un número de WhatsApp guardado todavía. Agrégalo en Cuentas o pídele que lo guarde en Mi perfil.",
+      });
+      return;
+    }
+
+    for (const student of recipients) {
+      await sendWhatsAppReminder({
+        to: student.phone!,
+        studentName: displayName(student),
+        title: parsed.data.title,
+        dateLabel: parsed.data.dateLabel,
+      });
+    }
+    res.json({ ok: true, sentCount: recipients.length });
+  } catch (err) {
+    logger.error({ err }, "Zoho CPaaS WhatsApp reminder failed");
+    res.status(502).json({
+      error:
+        err instanceof Error
+          ? `Error WhatsApp: ${err.message}`
+          : "No se pudo enviar el recordatorio por WhatsApp.",
+    });
+  }
+});
+
 router.get("/auth/users", requireTeacher, async (_req: Request, res: Response) => {
   const rows = await db
     .select()
@@ -571,6 +707,10 @@ router.patch("/auth/users/:id", requireTeacher, async (req: Request, res: Respon
   if (parsed.data.firstName !== undefined) updates.firstName = parsed.data.firstName;
   if (parsed.data.lastName !== undefined) updates.lastName = parsed.data.lastName || null;
   if (parsed.data.bio !== undefined) updates.bio = parsed.data.bio || null;
+  if (parsed.data.phone !== undefined) {
+    const cleaned = normalizePhoneNumber(parsed.data.phone);
+    updates.phone = cleaned ? `+${cleaned}` : null;
+  }
   if (parsed.data.profileImageUrl !== undefined) {
     updates.profileImageUrl = parsed.data.profileImageUrl || null;
   }

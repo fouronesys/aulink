@@ -20,6 +20,7 @@ export const usersTable = sqliteTable("users", {
   firstName: text("first_name"),
   lastName: text("last_name"),
   bio: text("bio"),
+  phone: text("phone"),
   profileImageUrl: text("profile_image_url"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()

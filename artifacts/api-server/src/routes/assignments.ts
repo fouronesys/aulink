@@ -6,9 +6,14 @@ import {
   assignmentsTable,
   submissionsTable,
   topicsTable,
+  usersTable,
   type AssignmentRow,
   type SubmissionRow,
 } from "@workspace/db";
+import {
+  sendWhatsAppGraded,
+  sendWhatsAppNewSubmission,
+} from "../lib/whatsapp";
 import {
   ListAssignmentsQueryParams,
   ListAssignmentsResponse,
@@ -320,6 +325,28 @@ router.post(
       })
       .returning();
 
+    // Non-blocking WhatsApp notification to teachers with saved phone
+    void db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.role, "profesor"))
+      .then((teachers) =>
+        Promise.all(
+          teachers
+            .filter((t) => Boolean(t.phone))
+            .map((t) =>
+              sendWhatsAppNewSubmission({
+                to: t.phone!,
+                teacherName:
+                  [t.firstName, t.lastName].filter(Boolean).join(" ") || "Profesor",
+                studentName: created.studentName,
+                assignmentTitle: assignment.title,
+              }),
+            ),
+        ),
+      )
+      .catch(() => {});
+
     res.status(201).json(
       CreateSubmissionResponse.parse({
         ...created,
@@ -411,6 +438,38 @@ router.patch("/submissions/:id/grade", requireTeacher, async (req, res): Promise
     res.status(404).json({ error: "Entrega no encontrada" });
     return;
   }
+
+  // Non-blocking WhatsApp notification to students with saved phone
+  void Promise.all([
+    db
+      .select()
+      .from(assignmentsTable)
+      .where(eq(assignmentsTable.id, updated.assignmentId)),
+    db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.role, "estudiante")),
+  ])
+    .then(([assignmentRows, students]) => {
+      const assignmentTitle = assignmentRows[0]?.title ?? "tu evaluación";
+      const maxScore = assignmentRows[0]?.maxScore ?? 100;
+      return Promise.all(
+        students
+          .filter((s) => Boolean(s.phone))
+          .map((s) =>
+            sendWhatsAppGraded({
+              to: s.phone!,
+              studentName:
+                [s.firstName, s.lastName].filter(Boolean).join(" ") ||
+                updated.studentName,
+              assignmentTitle,
+              score: updated.score ?? parsed.data.score,
+              maxScore,
+            }),
+          ),
+      );
+    })
+    .catch(() => {});
 
   res.json(
     GradeSubmissionResponse.parse({
