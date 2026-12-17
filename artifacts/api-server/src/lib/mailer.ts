@@ -1,20 +1,23 @@
 import nodemailer from "nodemailer";
 import { logger } from "./logger";
 
-const DEFAULT_SMTP_EMAIL = "admin@fourone.com.do";
+const DEFAULT_SMTP_HOST = "smtp.zeptomail.com";
+const DEFAULT_SMTP_USER = "emailapikey";
+const DEFAULT_SENDER_EMAIL = "admin@fourone.com.do";
 
 function getSmtpConfig() {
-  const host = process.env.SMTP_HOST?.trim() || "smtp.zoho.com";
+  const host = process.env.SMTP_HOST?.trim() || DEFAULT_SMTP_HOST;
   const rawPort = process.env.SMTP_PORT?.trim();
   const port = Number(rawPort || "465");
-  const user = process.env.SMTP_USER?.trim() || DEFAULT_SMTP_EMAIL;
+  const user = process.env.SMTP_USER?.trim() || DEFAULT_SMTP_USER;
   const pass = process.env.SMTP_PASS?.trim() || "";
+  const fallbackSender = user.includes("@") ? user : DEFAULT_SENDER_EMAIL;
   const rawFrom = process.env.SMTP_FROM?.trim();
   const from = rawFrom
     ? rawFrom.includes("@")
       ? rawFrom
-      : `${rawFrom} <${user}>`
-    : `Aulink <${user}>`;
+      : `${rawFrom} <${fallbackSender}>`
+    : `Aulink <${fallbackSender}>`;
 
   return {
     host,
