@@ -9,7 +9,7 @@ import {
   type AssignmentQuestion,
 } from "./index";
 
-export const CURRICULUM_VERSION = "2026-12-17-v2-forms-theory";
+export const CURRICULUM_VERSION = "2026-12-17-v3-auto-unlock";
 import { WEEKS_1_TO_6, type WeekSeed } from "./curriculumWeeks1to6";
 import { WEEKS_7_TO_12 } from "./curriculumWeeks7to12";
 import {
@@ -245,7 +245,7 @@ export async function seedCurriculum(
           objectives: w.objectives,
           readingTimeMinutes: 20,
           teacherKey: buildTopicTeacherKey(w),
-          isEnabled: false,
+          isEnabled: true,
           availableFrom: weekSlots[0].date,
           isCompletedByStudent: false,
           orderIndex: w.week,
@@ -268,7 +268,7 @@ export async function seedCurriculum(
       topicId: topicByWeek.get(w.week) ?? null,
       dueDate: weekSlots[2].date,
       availableFrom: weekSlots[0].date,
-      isEnabled: false,
+      isEnabled: true,
       maxScore: 10,
       questions: buildWeeklyQuestions(w, dayNames),
       timeLimitMinutes: null,
@@ -296,7 +296,7 @@ export async function seedCurriculum(
       topicId: topicByWeek.get(4) ?? null,
       dueDate: examADate,
       availableFrom: examADate,
-      isEnabled: false,
+      isEnabled: true,
       maxScore: 100,
       questions: EXAM_A_QUESTIONS,
       timeLimitMinutes: 45,
@@ -316,7 +316,7 @@ export async function seedCurriculum(
       topicId: topicByWeek.get(8) ?? null,
       dueDate: examBDate,
       availableFrom: examBDate,
-      isEnabled: false,
+      isEnabled: true,
       maxScore: 100,
       questions: EXAM_B_QUESTIONS,
       timeLimitMinutes: 45,
@@ -336,7 +336,7 @@ export async function seedCurriculum(
       topicId: topicByWeek.get(12) ?? null,
       dueDate: examCDate,
       availableFrom: examCDate,
-      isEnabled: false,
+      isEnabled: true,
       maxScore: 100,
       questions: EXAM_C_QUESTIONS,
       timeLimitMinutes: 45,
@@ -356,7 +356,7 @@ export async function seedCurriculum(
       topicId: topicByWeek.get(9) ?? null,
       dueDate: projectDueDate,
       availableFrom: projectStartDate,
-      isEnabled: false,
+      isEnabled: true,
       maxScore: 25,
       questions: PROJECT_QUESTIONS,
       timeLimitMinutes: null,
@@ -406,7 +406,7 @@ export async function seedCurriculum(
           description: `${w.phase} · ${w.evidenceNote}`,
           startDate: start,
           endDate: end,
-          isEnabled: false,
+          isEnabled: true,
           orderIndex: w.week,
         };
       }),
@@ -469,7 +469,7 @@ export async function seedCurriculum(
         assignmentId: linkedExamId,
         notes: c.practice,
         targetDate: slot.date,
-        isEnabled: false,
+        isEnabled: true,
         isCompleted: false,
         orderIndex: cIdx + 1,
       });
@@ -484,7 +484,7 @@ export async function seedCurriculum(
       assignmentId: sheetId,
       notes: `Ampliación opcional: ${w.extension}`,
       targetDate: lastClassDate,
-      isEnabled: false,
+      isEnabled: true,
       isCompleted: false,
       orderIndex: 4,
     });

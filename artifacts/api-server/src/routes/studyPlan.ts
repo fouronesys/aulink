@@ -233,6 +233,27 @@ router.patch("/study-plan/items/:id", requireTeacher, async (req, res): Promise<
     return;
   }
 
+  // When teacher unlocks an individual item, ensure its parent module and linked topic/assignment are also enabled
+  if (parsed.data.isEnabled === true) {
+    await db
+      .update(studyPlanModulesTable)
+      .set({ isEnabled: true })
+      .where(eq(studyPlanModulesTable.id, updated.moduleId));
+
+    if (updated.topicId != null) {
+      await db
+        .update(topicsTable)
+        .set({ isEnabled: true })
+        .where(eq(topicsTable.id, updated.topicId));
+    }
+    if (updated.assignmentId != null) {
+      await db
+        .update(assignmentsTable)
+        .set({ isEnabled: true })
+        .where(eq(assignmentsTable.id, updated.assignmentId));
+    }
+  }
+
   res.json(UpdateStudyPlanItemResponse.parse(updated));
 });
 
