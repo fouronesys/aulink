@@ -31,6 +31,7 @@ export const GetCurrentAuthUserResponse = zod.object({
   "role": zod.enum(['profesor', 'estudiante']),
   "firstName": zod.string().nullable(),
   "lastName": zod.string().nullable(),
+  "bio": zod.string().nullish(),
   "profileImageUrl": zod.string().nullable()
 }),zod.null()])
 })

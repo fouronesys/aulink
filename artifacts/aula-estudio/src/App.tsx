@@ -16,6 +16,7 @@ import Assignments from "@/pages/assignments";
 import AssignmentDetail from "@/pages/assignment-detail";
 import Review from "@/pages/review";
 import Accounts from "@/pages/accounts";
+import Profile from "@/pages/profile";
 import Login from "@/pages/login";
 
 const queryClient = new QueryClient({
@@ -51,6 +52,7 @@ function Router() {
           <Route path="/evaluaciones/:id" component={AssignmentDetail} />
           <Route path="/revision" component={Review} />
           <Route path="/cuentas" component={Accounts} />
+          <Route path="/perfil" component={Profile} />
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>

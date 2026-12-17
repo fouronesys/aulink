@@ -9,6 +9,7 @@ import {
   Inbox,
   LogOut,
   Menu,
+  UserCircle2,
   Users,
   X,
 } from "lucide-react";
@@ -23,6 +24,7 @@ const NAV = [
   { href: "/evaluaciones", label: "Evaluaciones", code: "04", icon: FileCode2 },
   { href: "/revision", label: "Evaluar entregas", code: "05", icon: Inbox, teacher: true },
   { href: "/cuentas", label: "Cuentas", code: "06", icon: Users, teacher: true },
+  { href: "/perfil", label: "Mi perfil", code: "07", icon: UserCircle2 },
 ];
 
 function AulinkMark({ className }: { className?: string }) {
@@ -87,22 +89,32 @@ function AuthBlock() {
   if (!isAuthenticated || !user) return null;
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "Cuenta";
   return (
-    <div className="flex items-center gap-2.5 rounded-md border border-sidebar-border bg-sidebar-accent/60 p-2">
-      {user.profileImageUrl ? (
-        <img src={user.profileImageUrl} alt="" className="h-7 w-7 rounded-sm object-cover" />
-      ) : (
-        <span className="grid h-7 w-7 place-items-center rounded-sm bg-sidebar-primary font-mono text-[11px] font-semibold text-sidebar-primary-foreground">
-          {name.slice(0, 2).toUpperCase()}
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-medium" data-testid="text-username">
-          {name}
-        </span>
-        <span className="block truncate font-mono text-[10px] text-sidebar-foreground/50">
-          {user.email}
-        </span>
-      </div>
+    <div className="flex items-center gap-2 rounded-md border border-sidebar-border bg-sidebar-accent/60 p-2">
+      <Link
+        href="/perfil"
+        title="Abrir mi perfil"
+        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-sm transition hover:opacity-85"
+      >
+        {user.profileImageUrl ? (
+          <img
+            src={user.profileImageUrl}
+            alt={name}
+            className="h-7 w-7 shrink-0 rounded-sm object-cover"
+          />
+        ) : (
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-sm bg-sidebar-primary font-mono text-[11px] font-semibold text-sidebar-primary-foreground">
+            {name.slice(0, 2).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <span className="block truncate text-xs font-medium" data-testid="text-username">
+            {name}
+          </span>
+          <span className="block truncate font-mono text-[10px] text-sidebar-foreground/50">
+            {user.email}
+          </span>
+        </div>
+      </Link>
       <button
         data-testid="button-logout"
         onClick={() => void logout()}

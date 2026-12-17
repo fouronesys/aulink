@@ -35,6 +35,7 @@ export function toAuthUser(user: User): AuthUser {
     role: user.role === "profesor" ? "profesor" : "estudiante",
     firstName: user.firstName ?? null,
     lastName: user.lastName ?? null,
+    bio: user.bio ?? null,
     profileImageUrl: user.profileImageUrl ?? null,
   };
 }

@@ -897,6 +897,8 @@ components:
           type: [string, "null"]
         lastName:
           type: [string, "null"]
+        bio:
+          type: [string, "null"]
         profileImageUrl:
           type: [string, "null"]
     AuthUserEnvelope:

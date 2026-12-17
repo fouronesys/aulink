@@ -31,6 +31,8 @@ export interface AuthUser {
   /** @nullable */
   lastName: string | null;
   /** @nullable */
+  bio?: string | null;
+  /** @nullable */
   profileImageUrl: string | null;
 }
 

@@ -52,10 +52,23 @@ function ensureSchema(conn: Database.Database) {
       role TEXT NOT NULL DEFAULT 'estudiante',
       first_name TEXT,
       last_name TEXT,
+      bio TEXT,
       profile_image_url TEXT,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS verification_codes (
+      id TEXT PRIMARY KEY NOT NULL,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      purpose TEXT NOT NULL,
+      target_email TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      used_at INTEGER,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS IDX_verification_user_purpose ON verification_codes (user_id, purpose);
 
     CREATE TABLE IF NOT EXISTS topics (
       id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -148,6 +161,14 @@ function ensureSchema(conn: Database.Database) {
       graded_at INTEGER
     );
   `);
+
+  // Safe additive column migration for existing SQLite databases (dev & CapRover)
+  const userCols = conn
+    .prepare("PRAGMA table_info(users)")
+    .all() as Array<{ name: string }>;
+  if (!userCols.some((c) => c.name === "bio")) {
+    conn.exec("ALTER TABLE users ADD COLUMN bio TEXT");
+  }
 }
 
 ensureSchema(sqlite);
