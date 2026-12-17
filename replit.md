@@ -21,8 +21,8 @@ Plataforma privada de mentoría y aula virtual para **Programación (C# y Unity 
 
 ## Where things live
 
-- `artifacts/aula-estudio` — interfaz web (login, resumen, plan de estudio, temario, evaluaciones, examen seguro, tabla de seguimiento digital, exportación PDF y gestión de cuentas)
+- `artifacts/aula-estudio` — interfaz web (login, resumen, plan de estudio, temario con teoría ampliada y ejemplos C#, formularios interactivos rellenables en ejercicios y exámenes, examen seguro, exportación PDF y gestión de cuentas)
 - `artifacts/api-server` — servidor Express, rutas API, autenticación local, bootstrap SQLite y servicio de archivos estáticos en producción
-- `lib/db` — esquema Drizzle SQLite, auto-bootstrap de tablas y semilla del currículo (`seedCurriculum.ts`)
+- `lib/db` — esquema Drizzle SQLite, auto-bootstrap de tablas y currículo completo (`curriculumWeeks1to6.ts`, `curriculumWeeks7to12.ts`, `curriculumExams.ts`, `seedCurriculum.ts`)
 - `lib/api-spec` — especificación OpenAPI y generador Orval
 - `DEPLOY_CAPROVER.md` — guía paso a paso para desplegar en CapRover con volumen persistente `/app/data`
