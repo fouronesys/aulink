@@ -20,10 +20,10 @@ function getWhatsAppConfig() {
   const from = normalizePhoneNumber(process.env.ZOHO_WHATSAPP_FROM);
 
   const templates = {
-    otp: process.env.WHATSAPP_TEMPLATE_OTP?.trim() || "aulink_otp",
-    graded: process.env.WHATSAPP_TEMPLATE_GRADED?.trim() || "aulink_entrega_calificada",
-    submitted: process.env.WHATSAPP_TEMPLATE_SUBMITTED?.trim() || "aulink_nueva_entrega",
-    reminder: process.env.WHATSAPP_TEMPLATE_REMINDER?.trim() || "aulink_recordatorio",
+    otp: process.env.WHATSAPP_TEMPLATE_OTP?.trim() || "aulinkotp",
+    graded: process.env.WHATSAPP_TEMPLATE_GRADED?.trim() || "aulinkcalificada",
+    submitted: process.env.WHATSAPP_TEMPLATE_SUBMITTED?.trim() || "aulinkentrega",
+    reminder: process.env.WHATSAPP_TEMPLATE_REMINDER?.trim() || "aulinkrecordatorio",
   };
 
   return { url, authHeader, from, templates };

@@ -30,7 +30,7 @@ Para activar las notificaciones por **WhatsApp (Zoho CPaaS)**:
 - `ZOHO_WHATSAPP_API_KEY` — API Key del agente de WhatsApp en Zoho CPaaS (`Zoho-enczapikey ...`)
 - `ZOHO_WHATSAPP_FROM` — número remitente de WhatsApp Business con código de país (ej. `18095551234`)
 
-*(Opcionales: `WHATSAPP_TEMPLATE_OTP`, `WHATSAPP_TEMPLATE_GRADED`, `WHATSAPP_TEMPLATE_SUBMITTED`, `WHATSAPP_TEMPLATE_REMINDER`; por defecto usan los alias `aulink_otp`, `aulink_entrega_calificada`, `aulink_nueva_entrega` y `aulink_recordatorio`.)*
+*(Opcionales: `WHATSAPP_TEMPLATE_OTP`, `WHATSAPP_TEMPLATE_GRADED`, `WHATSAPP_TEMPLATE_SUBMITTED`, `WHATSAPP_TEMPLATE_REMINDER`; por defecto usan los alias `aulinkotp`, `aulinkcalificada`, `aulinkentrega` y `aulinkrecordatorio`.)*
 
 > Estas variables se leen al arrancar por primera vez cuando la tabla de usuarios está vacía. Después puedes crear, editar o cambiar contraseñas directamente desde **Cuentas** dentro de la app.
 
