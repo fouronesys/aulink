@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "n665NnuJ4qogPSzDE6zDu"
+uri = "file://generated-artifacts/aulink-plantillas-correo-zeptomail.pdf"
+type = "pdf"
+title = "Aulink — Plantillas de correos transaccionales (Zoho ZeptoMail)"
+description = "PDF listo para subir en la verificación de Zoho ZeptoMail con las 4 plantillas reales de Aulink (verificación de cambio de correo, recuperación de contraseña, aviso de seguridad y prueba SMTP) y el resumen del uso 100% transaccional."
+logical_id = "d29fe71e-96cf-4bbd-a441-5eaea8ae51c2"
+content_hash = "sha256:14f44f3ffb443fc7955ac4c276f01bed4c77a663ed5f9ddfaa0d43063784fc3f"
+size = 104879
+mtime_ms = 1797541182113
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:4558e8a7-734b-46c0-aff7-db3326cfe69a/d29fe71e-96cf-4bbd-a441-5eaea8ae51c2/0c3d8a63-8976-4cc6-ab11-4d84da5a8f70"
+storage_version_token = "1797541189003042"
+content_type = "application/pdf"
