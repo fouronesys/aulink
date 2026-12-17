@@ -674,8 +674,8 @@ export default function Accounts() {
             </div>
             <p className="mb-3 text-xs text-muted-foreground">
               {waStatus?.configured
-                ? `Remitente +${waStatus.from} · Plantillas: ${waStatus.templates.otp}, ${waStatus.templates.graded}, ${waStatus.templates.submitted}, ${waStatus.templates.reminder}`
-                : "Agrega ZOHO_WHATSAPP_API_KEY y ZOHO_WHATSAPP_FROM para activar avisos por WhatsApp."}
+                ? `Remitente ${waStatus.from} · Plantillas: ${waStatus.templates.otp}, ${waStatus.templates.graded}, ${waStatus.templates.submitted}, ${waStatus.templates.reminder}`
+                : "Agrega ZOHO_WHATSAPP_API_KEY para activar avisos por WhatsApp."}
             </p>
             {waStatus?.configured && (
               <div className="space-y-4">

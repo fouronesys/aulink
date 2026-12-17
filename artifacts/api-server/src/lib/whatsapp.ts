@@ -1,12 +1,18 @@
 import { logger } from "./logger";
 
 const DEFAULT_CPAAS_URL = "https://cpaas.zoho.com/v1.1/whatsapp";
+const DEFAULT_WHATSAPP_FROM = "+15559468062";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function normalizePhoneNumber(raw: string | null | undefined): string {
   if (!raw) return "";
   return raw.replace(/[^\d]/g, "");
+}
+
+function toE164(raw: string | null | undefined): string {
+  const digits = normalizePhoneNumber(raw);
+  return digits ? `+${digits}` : "";
 }
 
 function getWhatsAppConfig() {
@@ -17,7 +23,7 @@ function getWhatsAppConfig() {
       ? rawKey
       : `Zoho-enczapikey ${rawKey}`
     : "";
-  const from = normalizePhoneNumber(process.env.ZOHO_WHATSAPP_FROM);
+  const from = toE164(process.env.ZOHO_WHATSAPP_FROM || DEFAULT_WHATSAPP_FROM);
 
   const templates = {
     otp: process.env.WHATSAPP_TEMPLATE_OTP?.trim() || "aulinkotp",
@@ -68,7 +74,7 @@ export async function sendWhatsAppTemplate({
 
   const body: Record<string, unknown> = {
     from: cfg.from,
-    to: normalizedTo,
+    to: `+${normalizedTo}`,
     merge_info: mergeInfo,
   };
 
